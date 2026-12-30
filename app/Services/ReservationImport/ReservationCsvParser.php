@@ -4,21 +4,41 @@ namespace App\Services\ReservationImport;
 
 use Carbon\Carbon;
 use InvalidArgumentException;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 /** Turns a Booking.com or Airbnb CSV export into normalized rows. Performs no database work. */
 class ReservationCsvParser
 {
     private const COLUMNS = [
         'booking' => [
-            'external_ref' => 'book number', 'guest_name' => 'guest name(s)', 'booked_by' => 'booked by',
-            'check_in' => 'check-in', 'check_out' => 'check-out', 'status' => 'status', 'rooms' => 'rooms',
-            'persons' => 'persons', 'adults' => 'adults', 'children' => 'children', 'price' => 'price',
-            'listing' => 'unit type', 'nights' => 'duration (nights)', 'phone' => 'phone number',
+            'external_ref' => ['book number', 'numéro de réservation', 'numero de reservation'],
+            'guest_name' => ['guest name(s)', 'nom du client'],
+            'booked_by' => ['booked by', 'réservé par', 'reserve par'],
+            'check_in' => ['check-in', 'arrivée', 'arrivee'],
+            'check_out' => ['check-out', 'départ', 'depart'],
+            'status' => ['status', 'statut'],
+            'rooms' => ['rooms', 'hébergements', 'hebergements'],
+            'persons' => ['persons', 'personnes'],
+            'adults' => ['adults', 'adultes'],
+            'children' => ['children', 'enfants'],
+            'price' => ['price', 'tarif'],
+            'listing' => ['unit type', "type d'hébergement", "type d'hebergement"],
+            'nights' => ['duration (nights)', 'durée (nuits)', 'duree (nuits)'],
+            'phone' => ['phone number', 'numéro de téléphone', 'numero de telephone'],
         ],
         'airbnb' => [
-            'external_ref' => 'confirmation code', 'guest_name' => 'guest name', 'check_in' => 'start date',
-            'check_out' => 'end date', 'status' => 'status', 'adults' => '# of adults', 'children' => '# of children',
-            'infants' => '# of infants', 'listing' => 'listing', 'nights' => '# of nights', 'phone' => 'contact',
+            'external_ref' => ['confirmation code', 'code de confirmation'],
+            'guest_name' => ['guest name', 'nom du voyageur'],
+            'check_in' => ['start date', 'date d’arrivée', "date d'arrivee", 'date de début', 'date de debut'],
+            'check_out' => ['end date', 'date de départ', 'date de depart', 'date de fin'],
+            'status' => ['status', 'statut'],
+            'adults' => ['# of adults', 'adultes'],
+            'children' => ['# of children', 'enfants'],
+            'infants' => ['# of infants', 'bébés', 'bebes'],
+            'listing' => ['listing', 'annonce', 'logement'],
+            'nights' => ['# of nights', 'nuits'],
+            'phone' => ['contact', 'téléphone', 'telephone'],
         ],
     ];
 
@@ -37,6 +57,7 @@ class ReservationCsvParser
             $contents = mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
         }
         $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents);
+        $contents = html_entity_decode($contents, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         $stream = fopen('php://temp', 'r+');
         fwrite($stream, $contents);
@@ -44,36 +65,70 @@ class ReservationCsvParser
 
         $firstLine = strtok($contents, "\r\n") ?: '';
         $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
-        $header = array_map(fn ($name) => mb_strtolower(trim((string) $name)), fgetcsv($stream, 0, $delimiter, '"', '') ?: []);
+        $header = fgetcsv($stream, 0, $delimiter, '"', '') ?: [];
+        $table = [];
+        while (($values = fgetcsv($stream, 0, $delimiter, '"', '')) !== false) {
+            $table[] = $values;
+        }
+        fclose($stream);
+
+        return $this->parseTable($header, $table, $source);
+    }
+
+    /** Parse an original Booking.com XLS/XLSX download without lossy spreadsheet re-saving. */
+    public function parseSpreadsheet(string $path, string $extension, string $source): array
+    {
+        $extension = strtolower($extension);
+        if (! in_array($extension, ['xls', 'xlsx'], true)) {
+            throw new InvalidArgumentException('messages.imports.error_columns');
+        }
+
+        try {
+            $reader = IOFactory::createReader($extension === 'xls' ? 'Xls' : 'Xlsx');
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($path);
+            $table = $spreadsheet->getActiveSheet()->toArray(null, true, false, false);
+            $spreadsheet->disconnectWorksheets();
+            $header = array_shift($table) ?: [];
+
+            return $this->parseTable($header, $table, $source, true);
+        } catch (InvalidArgumentException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            throw new InvalidArgumentException('messages.imports.error_columns', previous: $exception);
+        }
+    }
+
+    private function parseTable(array $header, array $table, string $source, bool $spreadsheet = false): array
+    {
         $columns = self::COLUMNS[$source];
+        $header = array_map(fn ($value) => $this->normalizeHeader((string) $value), $header);
 
         foreach (self::REQUIRED as $field) {
-            if (! in_array($columns[$field], $header, true)) {
-                fclose($stream);
+            if ($this->columnIndex($header, $columns[$field]) === null) {
                 throw new InvalidArgumentException('messages.imports.error_columns');
             }
         }
 
         $rows = [];
         $line = 1;
-        while (($values = fgetcsv($stream, 0, $delimiter, '"', '')) !== false) {
+        foreach ($table as $values) {
             $line++;
             if (trim(implode('', array_map('strval', $values))) === '') {
                 continue;
             }
             $raw = [];
-            foreach ($columns as $field => $column) {
-                $index = array_search($column, $header, true);
-                $raw[$field] = $index === false ? '' : trim((string) ($values[$index] ?? ''));
+            foreach ($columns as $field => $aliases) {
+                $index = $this->columnIndex($header, $aliases);
+                $value = $index === null ? '' : ($values[$index] ?? '');
+                $raw[$field] = $spreadsheet ? $this->spreadsheetCell($value, $field) : trim((string) $value);
             }
             $rows[] = $this->normalize($raw, $source, $line);
 
             if (count($rows) > self::MAX_ROWS) {
-                fclose($stream);
                 throw new InvalidArgumentException('messages.imports.error_too_large');
             }
         }
-        fclose($stream);
 
         if ($rows === []) {
             throw new InvalidArgumentException('messages.imports.error_empty');
@@ -87,6 +142,44 @@ class ReservationCsvParser
         }
 
         return $rows;
+    }
+
+    private function columnIndex(array $header, array $aliases): ?int
+    {
+        foreach ($aliases as $alias) {
+            $index = array_search($this->normalizeHeader($alias), $header, true);
+            if ($index !== false) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeHeader(string $value): string
+    {
+        $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $value = str_replace(['’', '‘', 'ʼ'], "'", $value);
+        $value = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $value) ?? $value));
+        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+
+        return trim($ascii !== false ? $ascii : $value);
+    }
+
+    private function spreadsheetCell(mixed $value, string $field): string
+    {
+        if (is_numeric($value)) {
+            if (in_array($field, ['check_in', 'check_out'], true) && (float) $value < 100000) {
+                try {
+                    return Date::excelToDateTimeObject((float) $value)->format('Y-m-d');
+                } catch (\Throwable) {
+                }
+            }
+
+            return sprintf('%.0f', (float) $value);
+        }
+
+        return trim((string) $value);
     }
 
     private function normalize(array $raw, string $source, int $line): array
@@ -152,8 +245,12 @@ class ReservationCsvParser
 
     private function date(string $value, string $source): ?Carbon
     {
-        foreach ($source === 'airbnb' ? ['Y-m-d', 'm/d/Y'] : ['Y-m-d'] as $format) {
-            $date = \DateTimeImmutable::createFromFormat('!' . $format, $value);
+        $formats = $source === 'airbnb'
+            ? ['Y-m-d', 'm/d/Y', 'd/m/Y', 'd-m-Y']
+            : ['Y-m-d', 'd/m/Y', 'd-m-Y'];
+
+        foreach ($formats as $format) {
+            $date = \DateTimeImmutable::createFromFormat('!'.$format, $value);
             $errors = \DateTimeImmutable::getLastErrors();
             if ($date && (! $errors || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
                 return Carbon::instance($date);
@@ -165,11 +262,12 @@ class ReservationCsvParser
 
     private function status(string $value): ?string
     {
-        $value = mb_strtolower(trim($value));
+        $value = $this->normalizeHeader($value);
 
         return match (true) {
-            (bool) preg_match('/^cancell?ed($|[_ ])/', $value) => 'cancelled',
-            in_array($value, ['ok', 'confirmed', 'past guest'], true) => 'confirmed',
+            (bool) preg_match('/^cancell?ed($|[_ ])/', $value),
+            str_starts_with($value, 'annule') => 'cancelled',
+            in_array($value, ['ok', 'confirmed', 'confirme', 'past guest'], true) => 'confirmed',
             default => null,
         };
     }

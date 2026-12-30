@@ -14,6 +14,8 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xls;
 use Tests\TestCase;
 
 class ReservationCsvImportTest extends TestCase
@@ -118,23 +120,58 @@ class ReservationCsvImportTest extends TestCase
 
         $airbnb = $parser->parse(
             "Confirmation code,Status,Guest name,Contact,# of adults,# of children,# of infants,Start date,End date,# of nights,Booked,Listing,Earnings\n"
-            . "HMTEST0001,Confirmed,Test Guest,+1 555 0101,2,0,0,2030-01-10,2030-01-14,4,2029-12-01,Test Loft,\$612.00\n",
+            ."HMTEST0001,Confirmed,Test Guest,+1 555 0101,2,0,0,2030-01-10,2030-01-14,4,2029-12-01,Test Loft,\$612.00\n",
             'airbnb',
         );
         $this->assertNull($airbnb[0]['amount']);
         $this->assertNull($airbnb[0]['error']);
 
         $booking = $parser->parse(
-            "\xEF\xBB\xBF" . self::BOOKING_HEADER . "\n"
-            . "1,A,A,2030-01-10,2030-01-12,ok,1,2,2,0,87.38 EUR,Unit,2,2.34706E+12\n"
-            . "2,B,B,2030-01-10,2030-01-12,no_idea,1,2,2,0,87.38 EUR,Unit,2,\n"
-            . "3,C,C,2030-01-10,2030-01-12,ok,2,4,4,0,87.38 EUR,Unit,2,\n",
+            "\xEF\xBB\xBF".self::BOOKING_HEADER."\n"
+            ."1,A,A,2030-01-10,2030-01-12,ok,1,2,2,0,87.38 EUR,Unit,2,2.34706E+12\n"
+            ."2,B,B,2030-01-10,2030-01-12,no_idea,1,2,2,0,87.38 EUR,Unit,2,\n"
+            ."3,C,C,2030-01-10,2030-01-12,ok,2,4,4,0,87.38 EUR,Unit,2,\n",
             'booking',
         );
         $this->assertNull($booking[0]['phone']);
         $this->assertSame('phone_rejected', $booking[0]['warning']);
         $this->assertSame('unknown_status', $booking[1]['error']);
         $this->assertSame('multi_room', $booking[2]['error']);
+    }
+
+    public function test_booking_import_accepts_french_csv_headers(): void
+    {
+        $header = 'Numéro de réservation;Réservé par;Nom du client;Arrivée&nbsp;;Départ&nbsp;;Statut;Hébergements;Personnes;Adultes;Enfants;Tarif;Type d’hébergement;Durée (nuits);Numéro de téléphone';
+        $row = '6509342909;Hunpe, Sesede;Sesede Hunpe;2030-01-10;2030-01-14;ok;1;2;2;0;159.56 EUR;Appartement 1 chambre #402;4;2299060748595';
+
+        $parsed = app(ReservationCsvParser::class)->parse($header."\n".$row."\n", 'booking');
+
+        $this->assertSame('6509342909', $parsed[0]['external_ref']);
+        $this->assertSame('Appartement 1 chambre #402', $parsed[0]['listing']);
+        $this->assertSame('confirmed', $parsed[0]['status']);
+        $this->assertNull($parsed[0]['error']);
+    }
+
+    public function test_booking_import_accepts_original_french_xls_export(): void
+    {
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['Numéro de réservation', 'Nom du client', 'Arrivée&nbsp;', 'Départ&nbsp;', 'Statut', 'Hébergements', 'Personnes', 'Adultes', 'Enfants', 'Tarif', 'Type d’hébergement', 'Durée (nuits)', 'Numéro de téléphone'],
+            ['6509342909', 'Sesede Hunpe', '2030-01-10', '2030-01-14', 'ok', 1, 2, 2, 0, '159.56 EUR', 'Appartement 1 chambre #402', 4, '2299060748595'],
+        ]);
+        $path = tempnam(sys_get_temp_dir(), 'booking-import-');
+
+        try {
+            (new Xls($spreadsheet))->save($path);
+            $parsed = app(ReservationCsvParser::class)->parseSpreadsheet($path, 'xls', 'booking');
+
+            $this->assertSame('6509342909', $parsed[0]['external_ref']);
+            $this->assertSame('Appartement 1 chambre #402', $parsed[0]['listing']);
+            $this->assertNull($parsed[0]['error']);
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+            @unlink($path);
+        }
     }
 
     private function row(string $reference, string $guest, string $status, string $price, int $offset = 10): string
@@ -148,7 +185,7 @@ class ReservationCsvImportTest extends TestCase
     private function import(array $rows): void
     {
         $this->actingAs($this->concierge);
-        $file = UploadedFile::fake()->createWithContent('export.csv', self::BOOKING_HEADER . "\n" . implode("\n", $rows) . "\n");
+        $file = UploadedFile::fake()->createWithContent('export.csv', self::BOOKING_HEADER."\n".implode("\n", $rows)."\n");
         $response = $this->post(route('admin.imports.upload'), ['source' => 'booking', 'file' => $file]);
         $token = basename($response->assertRedirect()->headers->get('Location'));
 

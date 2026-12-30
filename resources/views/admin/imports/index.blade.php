@@ -29,7 +29,7 @@
         </div>
         <div>
             <label for="file">{{ __('messages.imports.file') }}</label>
-            <input id="file" name="file" type="file" accept=".csv,.txt" required>
+            <input id="file" name="file" type="file" accept=".csv,.txt,.xls,.xlsx" required>
             <p class="form-help">{{ __('messages.imports.file_help') }}</p>
         </div>
         <div class="form-actions">

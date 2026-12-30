@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ReservationImport;
+use App\Models\User;
 use App\Services\ReservationImport\ReservationCsvParser;
 use App\Services\ReservationImport\ReservationImporter;
 use Illuminate\Http\RedirectResponse;
@@ -36,12 +37,15 @@ class AdminImportController extends Controller
         $this->tenantUser($request);
         $validated = $request->validate([
             'source' => ['required', Rule::in(['booking', 'airbnb'])],
-            'file' => ['required', 'file', 'extensions:csv,txt', 'max:2048'],
+            'file' => ['required', 'file', 'extensions:csv,txt,xls,xlsx', 'max:2048'],
         ]);
         $file = $request->file('file');
 
         try {
-            $rows = $parser->parse($file->get(), $validated['source']);
+            $extension = strtolower($file->getClientOriginalExtension());
+            $rows = in_array($extension, ['xls', 'xlsx'], true)
+                ? $parser->parseSpreadsheet($file->getRealPath(), $extension, $validated['source'])
+                : $parser->parse($file->get(), $validated['source']);
         } catch (InvalidArgumentException $exception) {
             return back()->withInput()->withErrors(['file' => __($exception->getMessage())]);
         }
@@ -123,7 +127,7 @@ class AdminImportController extends Controller
         ]));
     }
 
-    private function tenantUser(Request $request): \App\Models\User
+    private function tenantUser(Request $request): User
     {
         $user = $request->user();
         abort_unless($user->tenant_id, 403, __('messages.imports.tenant_required'));
@@ -133,7 +137,7 @@ class AdminImportController extends Controller
 
     private function key(Request $request, string $token): string
     {
-        return 'reservation-import:' . $request->user()->id . ':' . $token;
+        return 'reservation-import:'.$request->user()->id.':'.$token;
     }
 
     private function expired(): RedirectResponse
