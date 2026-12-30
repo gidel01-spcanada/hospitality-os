@@ -36,6 +36,10 @@ class ReservationEmailService
 
     public function queueForReservation(Reservation $reservation, string $template, ?string $subject = null): void
     {
+        if (blank($reservation->email)) {
+            return;
+        }
+
         $reservation->loadMissing('priceLines');
         $reservation->loadMissing('property.establishment');
         $reviewPayload = [];
@@ -47,6 +51,8 @@ class ReservationEmailService
             ];
         }
         $locale = $reservation->locale ?: config('app.locale');
+        // Imported stays have no platform payment, so no amounts or checkout link are sent.
+        $imported = $reservation->isImported();
         $summary = ReservationSummary::make($reservation, $locale);
         $settings = BrandSettings::configuredForTenant($reservation->property?->establishment?->tenant_id, ['customer_confirmation_subject']);
         $configuredSubject = in_array($template, ['reservation_created', 'reservation_received'], true)
@@ -60,14 +66,14 @@ class ReservationEmailService
             'payload' => [
                 'locale' => $locale,
                 'reservation_id' => $reservation->id,
-                'reservation_summary' => $summary,
+                'reservation_summary' => $imported ? null : $summary,
                 'reservation_ref' => $reservation->reservation_ref,
                 'property_name' => $summary['property']['name'],
                 'subject' => $subject ?? ($configuredSubject ?: $this->subjectFor($template, $reservation, $locale)),
-                'checkout_url' => $this->localizedUrl(route('checkout.show', ['reservation' => $reservation, 'token' => $reservation->checkout_token]), $locale),
+                'checkout_url' => $imported ? null : $this->localizedUrl(route('checkout.show', ['reservation' => $reservation, 'token' => $reservation->checkout_token]), $locale),
                 'check_in' => $reservation->check_in?->toDateString(),
                 'check_out' => $reservation->check_out?->toDateString(),
-                'total_amount' => (string) $reservation->total_amount,
+                'total_amount' => $imported ? null : (string) $reservation->total_amount,
                 'currency' => $reservation->currency,
                 'status' => $reservation->status,
                 'price_lines' => $reservation->priceLines->map(fn ($line) => [
@@ -228,6 +234,48 @@ class ReservationEmailService
             'amount' => (string) $receipt->amount,
             'currency' => $receipt->currency,
         ];
+    }
+
+    /** Staff follow up by hand when a completed stay has no guest email. */
+    public function queueStayCompletedForStaff(Reservation $reservation): void
+    {
+        $reservation->loadMissing(['property.establishment', 'guest']);
+        $establishment = $reservation->property?->establishment;
+        if (! $establishment?->tenant_id) {
+            return;
+        }
+
+        $staff = User::query()->where('tenant_id', $establishment->tenant_id);
+        $recipients = (clone $staff)
+            ->whereIn('role', ['concierge', 'host'])
+            ->where(fn ($query) => $query->where('role', '!=', 'host')->orWhereHas('establishments', fn ($inner) => $inner->where('establishments.id', $establishment->id)))
+            ->get();
+        if ($recipients->isEmpty()) {
+            $recipients = $staff->where('role', 'admin')->get();
+        }
+
+        foreach ($recipients as $recipient) {
+            $locale = $recipient->locale ?: 'fr';
+
+            EmailOutbox::query()->create([
+                'template' => 'stay_completed_staff',
+                'recipient_email' => $recipient->email,
+                'status' => 'queued',
+                'payload' => [
+                    'locale' => $locale,
+                    'recipient_name' => $recipient->name,
+                    'reservation_id' => $reservation->id,
+                    'subject' => __('messages.imports.completed_email_subject', ['reference' => $reservation->reservation_ref], $locale),
+                    'reservation_ref' => $reservation->external_ref ?: $reservation->reservation_ref,
+                    'property_name' => $reservation->property->localized('name', $locale),
+                    'guest_name' => $reservation->guest?->full_name,
+                    'guest_phone' => $reservation->guest?->phone,
+                    'check_in' => $reservation->check_in?->toDateString(),
+                    'check_out' => $reservation->check_out?->toDateString(),
+                    'reservation_url' => route('admin.reservations.show', $reservation),
+                ],
+            ]);
+        }
     }
 
     public function queueOfflineProofNotification(Reservation $reservation, PaymentAttempt $attempt): void

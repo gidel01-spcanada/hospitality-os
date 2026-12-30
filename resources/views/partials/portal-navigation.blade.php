@@ -13,6 +13,8 @@
         @elseif ($portalUser->canManageReservations())
             <a href="{{ route('admin.dashboard') }}" @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>{{ __('messages.admin.dashboard') }}</a>
             <a href="{{ route('admin.reservations.index') }}" @if (request()->routeIs('admin.reservations.*', 'admin.bookings.*')) aria-current="page" @endif>{{ __('messages.admin.reservations') }}</a>
+            <a href="{{ route('admin.arrivals.index') }}" @if (request()->routeIs('admin.arrivals.*')) aria-current="page" @endif>{{ __('messages.imports.arrivals_title') }}</a>
+            <a href="{{ route('admin.imports.index') }}" @if (request()->routeIs('admin.imports.*')) aria-current="page" @endif>{{ __('messages.imports.title') }}</a>
             <a href="{{ route('admin.messages.index') }}" @if (request()->routeIs('admin.messages.*')) aria-current="page" @endif>{{ __('messages.messages.title') }}</a>
             <a href="{{ route('admin.cleaning.index') }}" @if (request()->routeIs('admin.cleaning.*')) aria-current="page" @endif>{{ __('messages.cleaning.title') }}</a>
             @if ($portalUser->isEstablishmentManager())

@@ -108,6 +108,20 @@
                     </div>
 
                     <div class="admin-nav-item">
+                        <a href="{{ route('admin.arrivals.index') }}" class="admin-nav-link {{ request()->routeIs('admin.arrivals.*') ? 'is-active' : '' }}">
+                            <x-admin-icon name="reservations" />
+                            <span>{{ __('messages.imports.arrivals_title') }}</span>
+                        </a>
+                    </div>
+
+                    <div class="admin-nav-item">
+                        <a href="{{ route('admin.imports.index') }}" class="admin-nav-link {{ request()->routeIs('admin.imports.*') ? 'is-active' : '' }}">
+                            <x-admin-icon name="reservations" />
+                            <span>{{ __('messages.imports.title') }}</span>
+                        </a>
+                    </div>
+
+                    <div class="admin-nav-item">
                         <a href="{{ route('admin.cleaning.index') }}" class="admin-nav-link {{ request()->routeIs('admin.cleaning.*') ? 'is-active' : '' }}">
                             <x-admin-icon name="cleaning" />
                             <span>{{ __('messages.cleaning.title') }}</span>

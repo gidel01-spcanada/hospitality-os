@@ -51,7 +51,7 @@ rm -rf "$APP_RELEASE" "$PUBLIC_RELEASE"
 mkdir -p "$APP_RELEASE" "$PUBLIC_RELEASE"
 
 cp -a "$APP_ROOT"/. "$APP_RELEASE"/
-rm -rf "$APP_RELEASE/.git" "$APP_RELEASE/.github" "$APP_RELEASE/node_modules" "$APP_RELEASE/tests" "$APP_RELEASE/phpunit.xml" "$APP_RELEASE/.env" "$APP_RELEASE/.env.example" "$APP_RELEASE/.phpunit.result.cache" "$APP_RELEASE/database/*.sqlite" "$APP_RELEASE/database/*.sqlite-*" "$APP_RELEASE/storage/logs" "$APP_RELEASE/storage/framework/cache" "$APP_RELEASE/storage/framework/sessions" "$APP_RELEASE/storage/framework/testing" "$APP_RELEASE/public/build" "$APP_RELEASE/vendor/bin" 2>/dev/null || true
+rm -rf "$APP_RELEASE/.git" "$APP_RELEASE/.github" "$APP_RELEASE/node_modules" "$APP_RELEASE/tests" "$APP_RELEASE/docs/sample-data" "$APP_RELEASE/phpunit.xml" "$APP_RELEASE/.env" "$APP_RELEASE/.env.example" "$APP_RELEASE/.phpunit.result.cache" "$APP_RELEASE/database/*.sqlite" "$APP_RELEASE/database/*.sqlite-*" "$APP_RELEASE/storage/logs" "$APP_RELEASE/storage/framework/cache" "$APP_RELEASE/storage/framework/sessions" "$APP_RELEASE/storage/framework/testing" "$APP_RELEASE/public/build" "$APP_RELEASE/vendor/bin" 2>/dev/null || true
 
 cp -a "$APP_ROOT/public"/. "$PUBLIC_RELEASE"/
 

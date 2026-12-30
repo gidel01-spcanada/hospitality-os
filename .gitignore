@@ -28,6 +28,8 @@
 /storage/framework/
 /storage/logs/
 /release
+# Real exports contain guest names and phone numbers.
+/docs/sample-data/
 Homestead.json
 Homestead.yaml
 Thumbs.db

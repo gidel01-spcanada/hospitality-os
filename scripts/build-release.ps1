@@ -99,6 +99,7 @@ Get-ChildItem $AppRoot -Force |
 
 $pathsToRemove = @(
     'tests',
+    'docs\sample-data',
     'phpunit.xml',
     '.env',
     '.env.example',

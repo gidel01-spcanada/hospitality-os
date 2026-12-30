@@ -19,7 +19,7 @@ class SendMessageEmailNotifications extends Command
     {
         $limit = max(1, (int) $this->option('limit'));
         $notifications = EmailOutbox::query()
-            ->whereIn('template', ['message_received', 'payment_link', 'reservation_created', 'reservation_received', 'reservation_status_updated', 'receipt_issued', 'payment_proof_submitted', 'payment_proof_rejected'])
+            ->whereIn('template', ['message_received', 'payment_link', 'reservation_created', 'reservation_received', 'reservation_status_updated', 'receipt_issued', 'payment_proof_submitted', 'payment_proof_rejected', 'stay_completed_staff'])
             ->where('status', 'queued')
             ->oldest()
             ->limit($limit)
@@ -35,7 +35,7 @@ class SendMessageEmailNotifications extends Command
                 $sender = [];
                 if (isset($payload['reservation_id'])) {
                     $reservation = Reservation::query()->with('property.establishment')->find($payload['reservation_id']);
-                    if ($reservation && ($notification->template === 'payment_proof_submitted'
+                    if ($reservation && ($notification->template === 'payment_proof_submitted' || $notification->template === 'stay_completed_staff'
                         || strtolower((string) $reservation->email) === strtolower($notification->recipient_email))) {
                         $sender = BrandSettings::configuredForTenant($reservation->property?->establishment?->tenant_id, ['email_sender_email', 'email_sender_name']);
                     }
@@ -65,6 +65,7 @@ class SendMessageEmailNotifications extends Command
                     'receipt_issued' => 'emails.receipt-issued',
                     'payment_proof_submitted' => 'emails.payment-proof-submitted',
                     'payment_proof_rejected' => 'emails.payment-proof-rejected',
+                    'stay_completed_staff' => 'emails.stay-completed-staff',
                     default => 'emails.message-received',
                 };
 

@@ -136,7 +136,7 @@ class AdminCalendarController extends Controller
 
     private function buildCalendarResponse(Property $property)
     {
-        $events = $property->reservations()->whereIn('status', ['confirmed', 'checked_in', 'completed'])->get()->map(function ($reservation) {
+        $events = $property->reservations()->native()->whereIn('status', ['confirmed', 'checked_in', 'completed'])->get()->map(function ($reservation) {
             return [
                 'uid' => 'reservation-' . $reservation->id,
                 'summary' => 'Unavailable',

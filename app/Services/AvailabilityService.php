@@ -25,6 +25,7 @@ class AvailabilityService
         }
 
         $conflicts = Reservation::query()
+            ->native()
             ->where('property_id', $property->id)
             ->where('status', '!=', 'cancelled')
             ->where(function ($query): void {

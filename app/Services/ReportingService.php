@@ -24,6 +24,7 @@ class ReportingService
         $periodEndExclusive = $to->addDay();
 
         $reservations = Reservation::query()
+            ->native()
             ->whereIn('property_id', $propertyIds)
             ->whereDate('check_in', '<', $periodEndExclusive->toDateString())
             ->whereDate('check_out', '>', $from->toDateString())

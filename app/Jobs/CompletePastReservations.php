@@ -28,7 +28,15 @@ class CompletePastReservations implements ShouldQueue
                         'status' => 'completed',
                         'notes' => trim(($reservation->notes ?? '') . PHP_EOL . 'Stay automatically completed after check-out.'),
                     ]);
-                    $emailService->queueStatusUpdate($reservation, 'completed');
+                    try {
+                        if (filled($reservation->email)) {
+                            $emailService->queueStatusUpdate($reservation, 'completed');
+                        } else {
+                            $emailService->queueStayCompletedForStaff($reservation);
+                        }
+                    } catch (\Throwable $exception) {
+                        report($exception);
+                    }
                 }
             });
     }

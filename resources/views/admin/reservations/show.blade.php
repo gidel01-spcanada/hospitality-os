@@ -21,8 +21,9 @@
     $refundRequired = $reservation->status !== 'cancelled' && $reservation->paymentAttempts
         ->filter(fn ($attempt) => in_array($attempt->status, ['paid', 'completed'], true) && in_array($attempt->provider, \App\Services\PaymentProofService::MANUAL_REFUND_PROVIDERS, true) && ! data_get($attempt->payload, 'is_guarantee'))
         ->isNotEmpty();
-    $customerName = $summary['guest_name'];
+    $customerName = $summary['guest_name'] ?: __('messages.imports.anonymous_guest');
     $customerAccount = $reservation->user;
+    $imported = $reservation->isImported();
 @endphp
 
 @section('content')
@@ -34,7 +35,11 @@
             <h1 class="rsv-title">{{ $reservation->reservation_ref }}</h1>
             <div class="rsv-badges">
                 <x-badge :variant="$statusTones[$reservation->status] ?? 'neutral'" data-rsv-status="{{ $reservation->status }}">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge>
-                <x-badge :variant="$paymentTones[$summary['payment_status']] ?? 'neutral'" data-rsv-payment-status="{{ $summary['payment_status'] }}">{{ in_array($summary['payment_status'], ['paid', 'confirmed'], true) ? __('messages.transactional.status_paid') : __('messages.reservation_summary.payment_' . $summary['payment_status']) }}</x-badge>
+                @if ($imported)
+                    @include('admin.reservations.partials.import-badges')
+                @else
+                    <x-badge :variant="$paymentTones[$summary['payment_status']] ?? 'neutral'" data-rsv-payment-status="{{ $summary['payment_status'] }}">{{ in_array($summary['payment_status'], ['paid', 'confirmed'], true) ? __('messages.transactional.status_paid') : __('messages.reservation_summary.payment_' . $summary['payment_status']) }}</x-badge>
+                @endif
             </div>
             <p class="rsv-meta">
                 {{ __('messages.admin.rsv_created_at', ['date' => $dateTime($reservation->created_at)]) }}@if ($createdBy) {{ __('messages.admin.rsv_created_by', ['name' => $createdBy->name]) }}@endif
@@ -42,7 +47,7 @@
             </p>
         </div>
         <div class="rsv-actions">
-            <a class="btn btn-ghost" href="{{ route('admin.reservations.edit', $reservation) }}">{{ __('messages.admin.edit') }}</a>
+            <a class="btn btn-ghost" href="{{ route('admin.reservations.edit', $reservation) }}">{{ $imported ? __('messages.imports.contact_title') : __('messages.admin.edit') }}</a>
             @if ($customerThread)
                 <a href="{{ route('admin.messages.show', $customerThread) }}" class="btn btn-ghost">{{ __('messages.admin.message_customer') }}</a>
             @endif
@@ -59,7 +64,7 @@
                     <span class="form-help" data-copy-payment-link-status aria-live="polite" hidden></span>
                 </span>
             @endif
-            @if ($authUser->isAdmin())
+            @if ($authUser->isAdmin() && ! $imported)
                 <form action="{{ route('admin.reservations.destroy', $reservation) }}" method="POST" data-confirm-message="{{ __('messages.admin.delete_reservation_confirmation') }}">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-danger">{{ __('messages.admin.delete_reservation') }}</button>
@@ -95,6 +100,12 @@
             <span class="rsv-kpi-sub">{{ __('messages.admin.rsv_nights', ['count' => $summary['nights']]) }} · {{ __('messages.reservation.travelers_summary', ['adults' => $summary['adults'], 'children' => $summary['children'], 'infants' => $summary['infants']]) }}</span>
             <span class="rsv-kpi-sub">{{ $summary['property']['name'] }}@if ($summary['establishment']) · {{ $summary['establishment']['name'] }}@endif</span>
         </div>
+        @if ($imported)
+        <div class="rsv-kpi">
+            <span class="rsv-kpi-label">{{ __('messages.imports.price') }}</span>
+            <span class="rsv-kpi-value" data-rsv-total>@include('admin.reservations.partials.price')</span>
+        </div>
+        @else
         <div class="rsv-kpi">
             <span class="rsv-kpi-label">{{ __('messages.reservation_summary.total') }}</span>
             <strong class="rsv-kpi-value rsv-kpi-money" data-rsv-total>{{ $money($summary['total']) }}</strong>
@@ -114,14 +125,19 @@
                 <strong class="rsv-kpi-value rsv-kpi-money" data-rsv-due>{{ $remaining === null ? __('messages.reservation_summary.balance_unknown') : $money($remaining) }}</strong>
             @endif
         </div>
+        @endif
     </section>
 
     <nav class="rsv-nav" aria-label="{{ __('messages.admin.rsv_eyebrow') }}">
         <a href="#reservation-details">{{ __('messages.admin.rsv_nav_details') }}</a>
         <a href="#reservation-customer">{{ __('messages.admin.rsv_nav_customer') }}</a>
-        <a href="#reservation-finance">{{ __('messages.admin.rsv_nav_finance') }}</a>
-        <a href="#reservation-payments">{{ __('messages.admin.rsv_nav_payments') }} @if ($pendingValidation->isNotEmpty())<span class="rsv-dot" aria-hidden="true"></span>@endif</a>
-        <a href="#reservation-status">{{ __('messages.admin.rsv_nav_status') }}</a>
+        @if ($imported)
+            <a href="#reservation-presence">{{ __('messages.imports.presence') }}</a>
+        @else
+            <a href="#reservation-finance">{{ __('messages.admin.rsv_nav_finance') }}</a>
+            <a href="#reservation-payments">{{ __('messages.admin.rsv_nav_payments') }} @if ($pendingValidation->isNotEmpty())<span class="rsv-dot" aria-hidden="true"></span>@endif</a>
+            <a href="#reservation-status">{{ __('messages.admin.rsv_nav_status') }}</a>
+        @endif
         <a href="#reservation-notes">{{ __('messages.admin.rsv_nav_notes') }} ({{ $reservation->internalNotes->count() }})</a>
         <a href="#reservation-timeline">{{ __('messages.admin.rsv_nav_timeline') }}</a>
     </nav>
@@ -139,7 +155,7 @@
                     <div><dt>{{ __('messages.admin.departure') }}</dt><dd><strong>{{ $date($summary['check_out']) }}</strong></dd></div>
                     <div><dt>{{ __('messages.properties.night_count') }}</dt><dd>{{ $summary['nights'] }}</dd></div>
                     <div><dt>{{ __('messages.admin.travelers') }}</dt><dd>{{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</dd></div>
-                    <div><dt>{{ __('messages.admin.rsv_source') }}</dt><dd>{{ $reservation->source ?: '—' }}</dd></div>
+                    <div><dt>{{ __('messages.admin.rsv_source') }}</dt><dd>{{ $imported ? __('messages.imports.source_' . $reservation->source) . ' · ' . $reservation->external_ref : ($reservation->source ?: '—') }}</dd></div>
                     <div><dt>{{ __('messages.admin.rsv_language') }}</dt><dd>{{ strtoupper($reservation->locale ?: config('app.locale')) }}</dd></div>
                 </dl>
                 @if ($reservation->customer_note)
@@ -155,7 +171,7 @@
                 <div class="rsv-split">
                     <dl class="rsv-dl rsv-dl-stack">
                         <div><dt>{{ __('messages.admin.guest') }}</dt><dd><strong>{{ $customerName }}</strong></dd></div>
-                        <div><dt>{{ __('messages.common.email') }}</dt><dd><a class="inline-link" href="mailto:{{ $reservation->email }}">{{ $reservation->email }}</a></dd></div>
+                        <div><dt>{{ __('messages.common.email') }}</dt><dd>@if ($reservation->email)<a class="inline-link" href="mailto:{{ $reservation->email }}">{{ $reservation->email }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.phone') }}</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="tel:{{ preg_replace('/[^0-9+]/', '', $reservation->guest->phone) }}">{{ $reservation->guest->phone }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.rsv_country') }}</dt><dd>{{ $reservation->guest?->country ?: '—' }}</dd></div>
                     </dl>
@@ -194,6 +210,21 @@
                 </div>
             </section>
 
+            @if ($imported)
+            <section id="reservation-presence" class="rsv-card">
+                <h2 class="rsv-card-title">{{ __('messages.imports.presence') }}</h2>
+                <p class="rsv-muted">{{ __('messages.imports.locked') }}</p>
+                @include('admin.reservations.partials.arrival-actions')
+                @if ($reservation->needs_review_reason)
+                    <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="action" value="reviewed">
+                        <button type="submit" class="btn btn-ghost btn-small">{{ __('messages.imports.action_reviewed') }}</button>
+                    </form>
+                @endif
+            </section>
+            @else
             <section id="reservation-finance" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_finance_title') }} <span class="rsv-muted">· {{ $summary['currency'] }}</span></h2>
                 <table class="rsv-table">
@@ -355,6 +386,7 @@
                     </div>
                 </div>
             </section>
+            @endif
 
             <section id="reservation-timeline" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_timeline_title') }}</h2>
@@ -373,6 +405,7 @@
         </div>
 
         <aside class="rsv-side">
+            @if (! $imported)
             <section id="reservation-status" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_status_title') }}</h2>
                 <p class="rsv-current-status">{{ __('messages.admin.rsv_status_current') }} <x-badge :variant="$statusTones[$reservation->status] ?? 'neutral'">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge></p>
@@ -423,6 +456,7 @@
                     @endif
                 </div>
             </section>
+            @endif
 
             <section id="reservation-notes" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_notes_title') }}</h2>

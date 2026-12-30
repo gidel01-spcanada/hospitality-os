@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,21 @@ class Reservation extends Model
 {
     use HasFactory;
 
+    public const IMPORT_SOURCES = ['booking', 'airbnb'];
+
     protected $fillable = [
+        'external_ref',
+        'external_status',
+        'price_provided',
+        'last_imported_at',
+        'import_changed_at',
+        'locally_modified_at',
+        'locally_modified_by',
+        'needs_review_reason',
+        'arrived_at',
+        'arrived_by',
+        'departed_at',
+        'departed_by',
         'property_id',
         'guest_id',
         'user_id',
@@ -44,7 +59,41 @@ class Reservation extends Model
         'fees' => 'decimal:2',
         'taxes' => 'decimal:2',
         'total_amount' => 'decimal:2',
+        'price_provided' => 'boolean',
+        'last_imported_at' => 'datetime',
+        'import_changed_at' => 'datetime',
+        'locally_modified_at' => 'datetime',
+        'arrived_at' => 'datetime',
+        'departed_at' => 'datetime',
     ];
+
+    public function isImported(): bool
+    {
+        return in_array($this->source, self::IMPORT_SOURCES, true);
+    }
+
+    /** Reservations owned by this platform; imported ones never affect availability or revenue. */
+    public function scopeNative(Builder $query): Builder
+    {
+        return $query->whereNotIn('source', self::IMPORT_SOURCES);
+    }
+
+    public function markLocallyModified(?int $userId): void
+    {
+        if ($this->isImported()) {
+            $this->update(['locally_modified_at' => now(), 'locally_modified_by' => $userId]);
+        }
+    }
+
+    public function arrivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'arrived_by');
+    }
+
+    public function departedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'departed_by');
+    }
 
     protected static function booted(): void
     {
@@ -109,7 +158,9 @@ class Reservation extends Model
 
     public function canSendPaymentLink(): bool
     {
-        return $this->status !== 'confirmed'
+        return ! $this->isImported()
+            && filled($this->email)
+            && $this->status !== 'confirmed'
             && ! $this->paymentAttempts()->where('status', 'verified')->exists();
     }
 

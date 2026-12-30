@@ -47,8 +47,29 @@
                     <option value="pending_payment" {{ request('status') === 'pending_payment' ? 'selected' : '' }}>{{ __('messages.admin.status_pending_payment') }}</option>
                     <option value="pending_validation" {{ request('status') === 'pending_validation' ? 'selected' : '' }}>{{ __('messages.admin.status_pending_validation') }}</option>
                     <option value="confirmed" {{ request('status') === 'confirmed' ? 'selected' : '' }}>{{ __('messages.admin.status_confirmed') }}</option>
+                    <option value="checked_in" {{ request('status') === 'checked_in' ? 'selected' : '' }}>{{ __('messages.admin.status_checked_in') }}</option>
                     <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>{{ __('messages.admin.status_cancelled') }}</option>
                     <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>{{ __('messages.admin.status_completed') }}</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="source" style="display: block; font-size: var(--font-sm); font-weight: var(--font-semibold); margin-bottom: var(--space-2);">{{ __('messages.imports.platform') }}</label>
+                <select name="source" id="source" class="input-md">
+                    <option value="">{{ __('messages.imports.all_sources') }}</option>
+                    @foreach (['platform', 'booking', 'airbnb'] as $source)
+                        <option value="{{ $source }}" @selected(request('source') === $source)>{{ __('messages.imports.source_' . $source) }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="flag" style="display: block; font-size: var(--font-sm); font-weight: var(--font-semibold); margin-bottom: var(--space-2);">{{ __('messages.imports.flag') }}</label>
+                <select name="flag" id="flag" class="input-md">
+                    <option value="">{{ __('messages.imports.all_flags') }}</option>
+                    @foreach (['needs_review' => 'badge_review', 'modified' => 'badge_modified', 'updated' => 'badge_updated'] as $flag => $label)
+                        <option value="{{ $flag }}" @selected(request('flag') === $flag)>{{ __('messages.imports.' . $label) }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -84,8 +105,9 @@
                         @foreach ($calendarReservations as $booking)
                             @if ($booking->check_in->lte($day) && $booking->check_out->gt($day))
                                 <a class="reservation-calendar-item" href="{{ route('admin.reservations.show', $booking) }}">
-                                    <strong>{{ $booking->guest?->full_name ?? $booking->email }}</strong>
+                                    <strong>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.imports.anonymous_guest') }}</strong>
                                     <span>{{ $booking->property?->name }}</span>
+                                    @if ($booking->isImported())<span>{{ __('messages.imports.source_' . $booking->source) }}</span>@endif
                                 </a>
                             @endif
                         @endforeach
@@ -114,11 +136,20 @@
             @forelse ($bookings as $booking)
                 <tr>
                     <td><strong>{{ $booking->property?->name ?? __('messages.common.not_available') }}</strong></td>
-                    <td>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.common.not_available') }}</td>
+                    <td>
+                        {{ $booking->guest?->full_name ?? $booking->email ?? __('messages.common.not_available') }}
+                        @if ($booking->isImported())<div>@include('admin.reservations.partials.import-badges', ['reservation' => $booking])</div>@endif
+                    </td>
                     <td>{{ $booking->check_in->translatedFormat('d M Y') }}</td>
                     <td>{{ $booking->check_out->translatedFormat('d M Y') }}</td>
                     <td class="text-center">{{ $booking->check_in->diffInDays($booking->check_out) }}</td>
-                    <td class="font-semibold">{{ $booking->total_amount !== null ? number_format((float) $booking->total_amount, 2) . ' ' . ($booking->currency ?: $booking->property?->currency ?? 'XOF') : __('messages.common.to_be_announced') }}</td>
+                    <td class="font-semibold">
+                        @if ($booking->isImported())
+                            @include('admin.reservations.partials.price', ['reservation' => $booking])
+                        @else
+                            {{ $booking->total_amount !== null ? number_format((float) $booking->total_amount, 2) . ' ' . ($booking->currency ?: $booking->property?->currency ?? 'XOF') : __('messages.common.to_be_announced') }}
+                        @endif
+                    </td>
                     <td>
                         @php
                             $statusColors = [
@@ -128,6 +159,7 @@
                                 'confirmed' => 'success',
                                 'cancelled' => 'error',
                                 'completed' => 'info',
+                                'checked_in' => 'success',
                             ];
                         @endphp
                         <x-badge variant="{{ $statusColors[$booking->status] ?? 'neutral' }}" size="sm">
@@ -149,7 +181,7 @@
                                 </svg>
                             </x-button>
 
-                            @if (auth()->user()->isAdmin())
+                            @if (auth()->user()->isAdmin() && ! $booking->isImported())
                                 <form method="POST" action="{{ route('admin.reservations.destroy', $booking) }}" data-confirm-message="{{ __('messages.admin.delete_reservation_confirmation') }}" style="display: inline;">
                                     @csrf
                                     @method('DELETE')

@@ -65,7 +65,7 @@ class BookingReviewImportTest extends TestCase
         $this->assertSame(['inserted' => 0, 'updated' => 4, 'skipped' => 0], $service->importBookingCsv($csv, null, $establishment->id));
         $this->assertSame(4, SiteReview::withoutGlobalScopes()->where('establishment_id', $establishment->id)->where('source', 'booking')->count());
         $this->assertSame(['inserted' => 0, 'updated' => 4, 'skipped' => 0], $service->importBookingCsv(str_replace('First,Good,,9', 'Changed,Good,,2', $csv), null, $establishment->id, true));
-        $this->assertDatabaseHas('site_reviews', ['establishment_id' => $establishment->id, 'reviewer_name' => 'Guest', 'review_text' => "First\n\nGood", 'rating' => 5]);
+        $this->assertDatabaseHas('site_reviews', ['establishment_id' => $establishment->id, 'reviewer_name' => 'Guest', 'review_text' => "First\n\nPros: Good", 'rating' => 5]);
 
         $otherTenant = Tenant::create(['name' => 'Other tenant', 'slug' => 'booking-import-other']);
         $unattachedCsv = self::HEADER . "\n2026-02-10 10:00:00,Guest,BJ,Title,Good,,9";

@@ -17,11 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(
             append: [
                 \App\Http\Middleware\ResolveTenant::class,
+                \App\Http\Middleware\BlockImportedReservationChanges::class,
             ],
             replace: [
                 \Illuminate\Cookie\Middleware\EncryptCookies::class => \App\Http\Middleware\EncryptCookies::class,
             ],
         );
+        $middleware->api(append: [\App\Http\Middleware\BlockImportedReservationChanges::class]);
         $middleware->prependToPriorityList(
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\ResolveTenant::class,

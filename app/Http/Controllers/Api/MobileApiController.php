@@ -95,7 +95,7 @@ class MobileApiController extends Controller
 
     public function customerReservations(Request $request): JsonResponse
     {
-        $reservations = Reservation::query()->where('user_id', $request->user()->id)->with('property')->latest()->get();
+        $reservations = Reservation::query()->native()->where('user_id', $request->user()->id)->with('property')->latest()->get();
 
         return response()->json(['data' => $reservations->map(fn (Reservation $reservation) => $this->reservationData($reservation))]);
     }

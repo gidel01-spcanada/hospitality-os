@@ -69,6 +69,10 @@ class AdminReservationController extends Controller
         $this->ownedReservation($reservation);
         $reservation->load('guest');
 
+        if ($reservation->isImported()) {
+            return view('admin.reservations.contact', compact('reservation'));
+        }
+
         return view('admin.reservations.form', [
             'reservation' => $reservation,
             'properties' => $this->tenantProperties(),
@@ -78,6 +82,9 @@ class AdminReservationController extends Controller
     public function update(Request $request, Reservation $reservation, AvailabilityService $availabilityService): RedirectResponse
     {
         $this->ownedReservation($reservation);
+        if ($reservation->isImported()) {
+            return $this->updateImportedContact($request, $reservation);
+        }
         $validated = $this->validateReservation($request, $reservation);
         $property = $this->ownedProperty($validated['property_id']);
         $checkIn = Carbon::parse($validated['check_in']);
@@ -144,6 +151,52 @@ class AdminReservationController extends Controller
         return redirect()->route('admin.reservations.show', $reservation)->with('success', 'Reservation updated successfully.');
     }
 
+    private function updateImportedContact(Request $request, Reservation $reservation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+        ]);
+        $email = filled($validated['email'] ?? null) ? strtolower($validated['email']) : null;
+
+        DB::transaction(function () use ($reservation, $validated, $email): void {
+            // Never matched or merged by email: anonymous imported guests each keep their own record.
+            $guest = $reservation->guest ?: new ReservationGuest(['full_name' => __('messages.imports.anonymous_guest')]);
+            $guest->fill(['email' => $email, 'phone' => $validated['phone'] ?? null]);
+            $changed = $guest->isDirty(['email', 'phone']) || $reservation->email !== $email;
+            $guest->save();
+            $reservation->update(['guest_id' => $guest->id, 'email' => $email]);
+            if ($changed) {
+                $reservation->markLocallyModified(auth()->id());
+            }
+        });
+
+        return redirect()->route('admin.reservations.show', $reservation)->with('status', __('messages.imports.contact_saved'));
+    }
+
+    public function updateArrival(Request $request, Reservation $reservation): RedirectResponse
+    {
+        $this->ownedReservation($reservation);
+        abort_unless($reservation->isImported(), 404);
+        $action = $request->validate(['action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed']])['action'];
+        if ($action === 'reviewed') {
+            $reservation->update(['needs_review_reason' => null]);
+
+            return back()->with('status', __('messages.imports.reviewed'));
+        }
+        abort_if($reservation->status === 'cancelled', 422, __('messages.imports.arrival_unavailable'));
+
+        $changes = match ($action) {
+            'arrived' => $reservation->arrived_at ? [] : ['arrived_at' => now(), 'arrived_by' => auth()->id()],
+            'departed' => ! $reservation->arrived_at || $reservation->departed_at ? [] : ['departed_at' => now(), 'departed_by' => auth()->id()],
+            'undo_departed' => ['departed_at' => null, 'departed_by' => null],
+            'undo_arrived' => $reservation->departed_at ? [] : ['arrived_at' => null, 'arrived_by' => null],
+        };
+        $reservation->update($changes);
+
+        return back()->with('status', __('messages.imports.arrival_saved'));
+    }
+
     public function index(Request $request): View
     {
         $user = auth()->user();
@@ -173,6 +226,12 @@ class AdminReservationController extends Controller
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->when(in_array($request->query('source'), ['booking', 'airbnb', 'platform'], true), fn ($query) => $request->query('source') === 'platform'
+                ? $query->native()
+                : $query->where('source', $request->query('source')))
+            ->when($request->query('flag') === 'needs_review', fn ($query) => $query->whereNotNull('needs_review_reason'))
+            ->when($request->query('flag') === 'modified', fn ($query) => $query->whereNotNull('locally_modified_at'))
+            ->when($request->query('flag') === 'updated', fn ($query) => $query->whereNotNull('import_changed_at'))
             ->when($request->filled('date_from'), fn ($query) => $query->whereDate('check_in', '>=', $request->date('date_from')))
             ->when($request->filled('date_to'), fn ($query) => $query->whereDate('check_out', '<=', $request->date('date_to')));
 
@@ -208,10 +267,12 @@ class AdminReservationController extends Controller
         $customerThread = $this->ensureCustomerThread($reservation);
         $overview = \App\Support\ReservationAdminOverview::make($reservation);
         $user = auth()->user();
-        $customerReservations = Reservation::query()
+        $customerReservations = blank($reservation->email) && ! $reservation->user_id ? collect() : Reservation::query()
             ->with('property')
             ->whereKeyNot($reservation->id)
-            ->where(fn ($query) => $query->where('email', $reservation->email)->when($reservation->user_id, fn ($inner) => $inner->orWhere('user_id', $reservation->user_id)))
+            ->where(fn ($query) => $query
+                ->when(filled($reservation->email), fn ($inner) => $inner->where('email', $reservation->email))
+                ->when($reservation->user_id, fn ($inner) => $inner->orWhere('user_id', $reservation->user_id)))
             ->when(! $user->isPlatformAdmin(), fn ($query) => $query->whereHas(
                 'property.establishment',
                 fn ($establishments) => $establishments->where('tenant_id', $user->tenant_id),
@@ -228,6 +289,7 @@ class AdminReservationController extends Controller
         $this->ownedReservation($reservation);
         $validated = $request->validate(['body' => ['required', 'string', 'max:5000']]);
         $reservation->internalNotes()->create(['user_id' => auth()->id(), 'body' => trim($validated['body'])]);
+        $reservation->markLocallyModified(auth()->id());
 
         return redirect()->to(route('admin.reservations.show', $reservation) . '#reservation-notes')
             ->with('status', __('messages.admin.internal_note_added'));
@@ -253,6 +315,11 @@ class AdminReservationController extends Controller
 
     private function ensureCustomerThread(Reservation $reservation): ?MessageThread
     {
+        // Imported and anonymous reservations never create or link a customer account.
+        if ($reservation->isImported() || blank($reservation->email)) {
+            return null;
+        }
+
         $customerUser = $reservation->user ?? User::query()->firstOrCreate(
             ['email' => strtolower((string) $reservation->email)],
             [
@@ -469,6 +536,9 @@ class AdminReservationController extends Controller
         $this->ownedReservation($reservation);
         $validated = $request->validate(['notes' => ['nullable', 'string', 'max:5000']]);
         $reservation->update(['notes' => $validated['notes'] ?? null]);
+        if ($reservation->wasChanged('notes')) {
+            $reservation->markLocallyModified(auth()->id());
+        }
 
         return redirect()->route('admin.reservations.show', $reservation)
             ->with('status', __('messages.flash.reservation_notes_saved'));

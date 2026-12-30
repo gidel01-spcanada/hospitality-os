@@ -81,6 +81,7 @@ class PublicPropertyController extends Controller
                     ->where(fn ($minimumStayQuery) => $minimumStayQuery->whereNull('minimum_stay')
                         ->orWhere('minimum_stay', '<=', Carbon::parse($checkIn)->diffInDays(Carbon::parse($checkOut))))
                     ->whereDoesntHave('reservations', fn ($reservationQuery) => $reservationQuery
+                        ->native()
                         ->where('status', '!=', 'cancelled')
                         ->whereDate('check_in', '<', $checkOut)
                         ->whereDate('check_out', '>', $checkIn))

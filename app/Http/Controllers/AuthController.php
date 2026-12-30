@@ -124,6 +124,7 @@ class AuthController extends Controller
 
         $reservations = $user->role === 'customer'
             ? Reservation::query()
+                ->native()
                 ->where(function ($query) use ($user) {
                     $query->where('user_id', $user->id)
                         ->orWhereRaw('LOWER(email) = ?', [strtolower($user->email)]);
