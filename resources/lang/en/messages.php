@@ -455,6 +455,8 @@ return [
         'admin.filter' => 'Filter',
         'admin.reset' => 'Reset',
         'admin.all_status' => 'All statuses',
+        'admin.all_reservations' => 'All reservations',
+        'admin.cancellations' => 'Cancellations',
         'admin.search' => 'Search',
         'admin.search_booking_placeholder' => 'Reference, guest, or email',
         'admin.from' => 'From',
