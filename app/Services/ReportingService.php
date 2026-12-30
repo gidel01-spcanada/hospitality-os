@@ -59,13 +59,7 @@ class ReportingService
 
         $reviews = SiteReview::query()
             ->active()
-            ->where(function (Builder $query) use ($propertyIds, $establishmentIds): void {
-                $query->whereIn('property_id', $propertyIds)
-                    ->orWhere(function (Builder $unassigned) use ($establishmentIds): void {
-                        $unassigned->whereNull('property_id')
-                            ->whereIn('establishment_id', $establishmentIds);
-                    });
-            })
+            ->whereIn('establishment_id', $establishmentIds)
             ->whereBetween('reviewed_at', [$from->startOfDay(), $to->endOfDay()])
             ->get();
 

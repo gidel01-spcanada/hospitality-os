@@ -153,6 +153,30 @@ class ReportingTest extends TestCase
             'reviewed_at' => '2026-09-14',
             'is_active' => true,
         ]);
+        $otherProperty = Property::query()
+            ->where('establishment_id', $property->establishment_id)
+            ->whereKeyNot($property->id)
+            ->firstOrFail();
+        SiteReview::query()->create([
+            'tenant_id' => $property->establishment->tenant_id,
+            'establishment_id' => $property->establishment_id,
+            'property_id' => $otherProperty->id,
+            'source' => 'airbnb',
+            'reviewer_name' => 'Other Property Guest',
+            'rating' => 4,
+            'reviewed_at' => '2026-09-18',
+            'is_active' => true,
+        ]);
+        SiteReview::query()->create([
+            'tenant_id' => $property->establishment->tenant_id,
+            'establishment_id' => $property->establishment_id,
+            'property_id' => null,
+            'source' => 'google',
+            'reviewer_name' => 'Establishment Guest',
+            'rating' => 3,
+            'reviewed_at' => '2026-09-20',
+            'is_active' => true,
+        ]);
 
         $report = app(ReportingService::class)->build(
             collect([$property]),
@@ -167,9 +191,11 @@ class ReportingTest extends TestCase
         $this->assertSame(1, $report['operations']['channels']->first()['count']);
         $this->assertSame('XOF', $report['finance']['booked_value']->first()['currency']);
         $this->assertSame(157429.68, $report['finance']['booked_value']->first()['amount']);
-        $this->assertSame(1, $report['quality']['review_count']);
-        $this->assertSame(5.0, $report['quality']['average_rating']);
+        $this->assertSame(3, $report['quality']['review_count']);
+        $this->assertSame(4.0, $report['quality']['average_rating']);
         $this->assertSame(1, $report['quality']['sources']->get('booking'));
+        $this->assertSame(1, $report['quality']['sources']->get('airbnb'));
+        $this->assertSame(1, $report['quality']['sources']->get('google'));
 
         $international = app(ReportingService::class)->build(
             collect([$property]),
