@@ -165,6 +165,7 @@
 <div class="admin-dashboard-section">
     <h3 class="admin-dashboard-section-title">{{ __('messages.admin.quick_actions') }}</h3>
     <div class="admin-quick-actions">
+        @if ($user->canCreateReservations())
         <x-card clickable href="/admin/bookings/create">
             <div style="padding: var(--space-4); text-align: center;">
                 <svg class="icon icon-lg" style="margin-bottom: var(--space-3); color: var(--theme-primary);" fill="currentColor" viewBox="0 0 24 24">
@@ -174,6 +175,7 @@
                 <p style="margin: 0; color: var(--text-secondary); font-size: var(--font-sm);">{{ __('messages.admin.new_booking_help') }}</p>
             </div>
         </x-card>
+        @endif
 
         @if ($user->isAdmin())
         <x-card clickable href="/admin/users/create">

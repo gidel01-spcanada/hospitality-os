@@ -67,13 +67,15 @@
                 <a class="btn btn-small {{ $viewMode === 'list' ? 'btn-primary' : 'btn-ghost' }}" href="{{ route('admin.bookings.index', array_merge(request()->except(['view', 'month']), ['view' => 'list'])) }}" aria-pressed="{{ $viewMode === 'list' ? 'true' : 'false' }}">{{ __('messages.admin.list_view') }}</a>
                 <a class="btn btn-small {{ $viewMode === 'calendar' ? 'btn-primary' : 'btn-ghost' }}" href="{{ route('admin.bookings.index', array_merge(request()->except(['view', 'month']), ['view' => 'calendar', 'month' => $calendarMonth->format('Y-m')])) }}" aria-pressed="{{ $viewMode === 'calendar' ? 'true' : 'false' }}">{{ __('messages.admin.calendar_view') }}</a>
             </div>
-            <x-button tag="a" href="/admin/bookings/create" variant="primary">
-                <svg class="icon" fill="currentColor" viewBox="0 0 24 24">
-                    <path fill-rule="evenodd" d="M12 3.75a.75.75 0 0 1 .75.75v6.75h6.75a.75.75 0 0 1 0 1.5h-6.75V20.25a.75.75 0 0 1-1.5 0v-6.75H4.5a.75.75 0 0 1 0-1.5h6.75V4.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd" />
-                </svg>
-                <span>{{ __('messages.admin.new_booking') }}</span>
-            </x-button>
-        </div>
+            @if (auth()->user()?->canCreateReservations())
+                <x-button tag="a" href="/admin/bookings/create" variant="primary">
+                    <svg class="icon" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M12 3.75a.75.75 0 0 1 .75.75v6.75h6.75a.75.75 0 0 1 0 1.5h-6.75V20.25a.75.75 0 0 1-1.5 0v-6.75H4.5a.75.75 0 0 1 0-1.5h6.75V4.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd" />
+                    </svg>
+                    <span>{{ __('messages.admin.new_booking') }}</span>
+                </x-button>
+            @endif
+         </div>
     </div>
 </div>
 

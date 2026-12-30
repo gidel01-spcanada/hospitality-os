@@ -146,6 +146,11 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->isAdmin() || $this->isConcierge() || $this->isHost();
     }
 
+    public function canCreateReservations(): bool
+    {
+        return $this->isEstablishmentManager();
+    }
+
     /**
      * Customers (tenant_id null) stay visible to any admin -- they're shared platform users, not
      * tenant-owned. Staff (tenant_id set) from another tenant resolve to null, i.e. a 404.

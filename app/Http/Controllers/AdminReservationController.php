@@ -28,6 +28,8 @@ class AdminReservationController extends Controller
 {
     public function create(Request $request): View
     {
+        abort_unless($request->user()?->canCreateReservations(), 403);
+
         $propertyId = $request->integer('property_id');
         $property = $propertyId ? $this->ownedProperty($propertyId) : null;
 
@@ -39,6 +41,8 @@ class AdminReservationController extends Controller
 
     public function store(Request $request, AvailabilityService $availabilityService, ReservationEmailService $emailService): RedirectResponse
     {
+        abort_unless($request->user()?->canCreateReservations(), 403);
+
         $validated = $this->validateReservation($request);
         $property = $this->ownedProperty($validated['property_id']);
         $checkIn = Carbon::parse($validated['check_in']);

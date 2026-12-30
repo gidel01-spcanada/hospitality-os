@@ -238,11 +238,17 @@ class AuthAndAdminFlowTest extends TestCase
 
         $this->actingAs($concierge)->get('/admin')->assertOk();
         $this->actingAs($concierge)->get('/admin')
+            ->assertDontSee(route('admin.bookings.create'), false);
+        $this->actingAs($concierge)->get('/admin')
             ->assertSee('href="' . route('account.profile') . '"', false)
             ->assertDontSee('href="' . route('admin.users.index') . '"', false)
             ->assertDontSee('href="' . route('admin.properties.index') . '"', false)
             ->assertDontSee('href="' . route('admin.settings') . '"', false);
         $this->actingAs($concierge)->get('/admin/reservations')->assertOk();
+        $this->actingAs($concierge)->get('/admin/reservations')
+            ->assertDontSee(route('admin.bookings.create'), false);
+        $this->actingAs($concierge)->get(route('admin.bookings.create'))->assertForbidden();
+        $this->actingAs($concierge)->post(route('admin.bookings.store'), [])->assertForbidden();
         $this->actingAs($concierge)->get(route('account.profile'))->assertOk();
         $this->actingAs($concierge)->get('/admin/properties')->assertForbidden();
         $this->actingAs($concierge)->get('/admin/users')->assertForbidden();
@@ -274,6 +280,7 @@ class AuthAndAdminFlowTest extends TestCase
         $host = User::factory()->create(['role' => 'host', 'is_admin' => false, 'tenant_id' => $admin->tenant_id]);
 
         $this->actingAs($host)->get('/admin')->assertOk();
+        $this->actingAs($host)->get(route('admin.bookings.create'))->assertOk();
         $this->actingAs($host)->get(route('admin.establishments.index'))->assertOk();
         $this->actingAs($host)->get(route('admin.properties.index'))->assertOk();
         $this->actingAs($host)->get('/admin/reservations')->assertOk();
