@@ -10,6 +10,41 @@
     background: #fee4e2;
     color: #7a271a;
 }
+
+@media (max-width: 767px) {
+    .booking-page-header-content { flex-direction: column; }
+    .booking-page-header-actions { width: 100%; justify-content: stretch; }
+    .booking-page-header-actions > .btn, .reservation-view-switcher { flex: 1; }
+    .reservation-view-switcher .btn { flex: 1; justify-content: center; }
+    .booking-filters { grid-template-columns: 1fr; }
+    .booking-filters .admin-filter-actions { align-items: stretch; }
+    .booking-filters .admin-filter-actions .btn { flex: 1; }
+    .reservation-calendar-toolbar { display: grid; grid-template-columns: 1fr; text-align: center; }
+    .reservation-calendar-toolbar h2 { grid-row: 1; }
+    .reservation-calendar-scroll { margin: 0 -1rem; padding: 0 1rem 0.5rem; }
+}
+
+@media (max-width: 700px) {
+    .booking-list-section > .admin-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .booking-reservations-table, .booking-reservations-table tbody, .booking-reservations-table tr, .booking-reservations-table td { display: block; width: 100%; min-width: 0; }
+    .booking-reservations-table { border-collapse: separate; }
+    .booking-reservations-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .booking-reservations-table tbody { display: grid; gap: 0.9rem; }
+    .booking-reservations-table tr { overflow: hidden; border: 1px solid rgba(15, 91, 76, 0.14); border-radius: 18px; background: var(--afrik-surface); box-shadow: 0 8px 20px rgba(20, 29, 32, 0.05); }
+    .booking-reservations-table td { position: relative; padding: 0.8rem 1rem 0.8rem 43%; min-height: 48px; overflow-wrap: anywhere; border-bottom: 1px solid rgba(19, 31, 35, 0.06); text-align: left !important; }
+    .booking-reservations-table td::before { content: attr(data-label); position: absolute; left: 1rem; top: 0.8rem; width: calc(43% - 1.5rem); color: var(--afrik-muted); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .booking-reservations-table td:last-child { border-bottom: 0; }
+    .booking-reservations-table .admin-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+    .booking-reservations-table .admin-table-empty { padding: 1.25rem; }
+    .booking-reservations-table .admin-table-empty::before { display: none; }
+}
+
+@media (max-width: 420px) {
+    .booking-reservations-table td { padding-left: 1rem; padding-top: 2.15rem; }
+    .booking-reservations-table td::before { top: 0.7rem; width: calc(100% - 2rem); }
+    .booking-page-header-actions { flex-direction: column; }
+    .booking-page-header-actions > .btn, .reservation-view-switcher { width: 100%; }
+}
 </style>
 @endpush
 
@@ -129,7 +164,7 @@
 @else
 <!-- Bookings Table -->
     <div class="admin-table-wrap" tabindex="0" role="region" aria-label="{{ __('messages.admin.reservations') }}">
-        <table class="admin-table">
+        <table class="admin-table booking-reservations-table">
         <thead>
             <tr>
                 <th>{{ __('messages.admin.property') }}</th>
@@ -145,22 +180,22 @@
         <tbody>
             @forelse ($bookings as $booking)
                 <tr>
-                    <td><strong>{{ $booking->property?->name ?? __('messages.common.not_available') }}</strong></td>
-                    <td>
+                    <td data-label="{{ __('messages.admin.property') }}"><strong>{{ $booking->property?->name ?? __('messages.common.not_available') }}</strong></td>
+                    <td data-label="{{ __('messages.admin.guest') }}">
                         {{ $booking->guest?->full_name ?? $booking->email ?? __('messages.common.not_available') }}
                         @if ($booking->isImported())<div>@include('admin.reservations.partials.import-badges', ['reservation' => $booking])</div>@endif
                     </td>
-                    <td>{{ $booking->check_in->translatedFormat('d M Y') }}</td>
-                    <td>{{ $booking->check_out->translatedFormat('d M Y') }}</td>
-                    <td class="text-center">{{ $booking->check_in->diffInDays($booking->check_out) }}</td>
-                    <td class="font-semibold">
+                    <td data-label="{{ __('messages.admin.check_in') }}">{{ $booking->check_in->translatedFormat('d M Y') }}</td>
+                    <td data-label="{{ __('messages.admin.check_out') }}">{{ $booking->check_out->translatedFormat('d M Y') }}</td>
+                    <td data-label="{{ __('messages.admin.nights') }}" class="text-center">{{ $booking->check_in->diffInDays($booking->check_out) }}</td>
+                    <td data-label="{{ __('messages.admin.total') }}" class="font-semibold">
                         @if ($booking->isImported())
                             @include('admin.reservations.partials.price', ['reservation' => $booking])
                         @else
                             {{ $booking->total_amount !== null ? number_format((float) $booking->total_amount, 2) . ' ' . ($booking->currency ?: $booking->property?->currency ?? 'XOF') : __('messages.common.to_be_announced') }}
                         @endif
                     </td>
-                    <td>
+                    <td data-label="{{ __('messages.admin.status') }}">
                         @php
                             $statusColors = [
                                 'pending' => 'warning',
@@ -176,7 +211,7 @@
                             {{ __('messages.admin.status_' . $booking->status, [], app()->getLocale()) }}
                         </x-badge>
                     </td>
-                    <td style="text-align: right;">
+                    <td data-label="{{ __('messages.admin.actions') }}" style="text-align: right;">
                         <div class="admin-row-actions">
                             <x-button tag="a" href="/admin/bookings/{{ $booking->id }}" variant="ghost" size="sm" class="btn-icon" title="{{ __('messages.admin.view') }}" aria-label="{{ __('messages.admin.view') }}">
                                 <svg class="icon" fill="currentColor" viewBox="0 0 24 24">
