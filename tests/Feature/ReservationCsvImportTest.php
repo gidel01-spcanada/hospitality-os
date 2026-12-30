@@ -101,6 +101,16 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee('arrival-table', false)
             ->assertSee('data-label=', false);
         $this->get(route('admin.imports.index'))->assertOk();
+
+        $reservation->update(['status' => 'cancelled']);
+        $this->get(route('admin.bookings.index'))->assertOk()->assertDontSee('Test Guest One');
+        $this->get(route('admin.bookings.index', ['status' => 'cancelled']))->assertOk()->assertSee('Test Guest One');
+        $this->get(route('admin.bookings.index', [
+            'view' => 'calendar',
+            'month' => $reservation->check_in->format('Y-m'),
+            'status' => 'cancelled',
+        ]))->assertOk()
+            ->assertSee('reservation-calendar-item is-cancelled', false);
     }
 
     public function test_completed_stay_without_guest_email_notifies_staff_once(): void

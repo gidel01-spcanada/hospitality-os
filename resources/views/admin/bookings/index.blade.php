@@ -3,6 +3,16 @@
 
 @section('title', __('messages.admin.reservations'))
 
+@push('styles')
+<style>
+.reservation-calendar-item.is-cancelled {
+    border-left-color: #b42318;
+    background: #fee4e2;
+    color: #7a271a;
+}
+</style>
+@endpush
+
 @section('content')
 <!-- Page Header -->
 <div class="admin-page-header">
@@ -104,7 +114,7 @@
                         <time datetime="{{ $day->toDateString() }}">{{ $day->day }}</time>
                         @foreach ($calendarReservations as $booking)
                             @if ($booking->check_in->lte($day) && $booking->check_out->gt($day))
-                                <a class="reservation-calendar-item" href="{{ route('admin.reservations.show', $booking) }}">
+                                <a class="reservation-calendar-item {{ $booking->status === 'cancelled' ? 'is-cancelled' : '' }}" href="{{ route('admin.reservations.show', $booking) }}">
                                     <strong>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.imports.anonymous_guest') }}</strong>
                                     <span>{{ $booking->property?->name }}</span>
                                     @if ($booking->isImported())<span>{{ __('messages.imports.source_' . $booking->source) }}</span>@endif

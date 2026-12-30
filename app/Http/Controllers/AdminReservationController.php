@@ -226,6 +226,7 @@ class AdminReservationController extends Controller
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->when(! $request->filled('status'), fn ($query) => $query->where('status', '!=', 'cancelled'))
             ->when(in_array($request->query('source'), ['booking', 'airbnb', 'platform'], true), fn ($query) => $request->query('source') === 'platform'
                 ? $query->native()
                 : $query->where('source', $request->query('source')))
