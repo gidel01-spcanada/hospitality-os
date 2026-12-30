@@ -22,7 +22,7 @@ class AdminReportController extends Controller
     {
         $context = $this->reportContext($request, $reporting);
         $report = $context['report'];
-        $filename = 'reports-' . $context['from']->toDateString() . '-' . $context['to']->toDateString() . '.csv';
+        $filename = 'reports-'.$context['from']->toDateString().'-'.$context['to']->toDateString().'.csv';
 
         return response()->streamDownload(function () use ($report): void {
             $output = fopen('php://output', 'wb');
@@ -47,7 +47,7 @@ class AdminReportController extends Controller
 
     private function neutralizeSpreadsheetFormula(string $value): string
     {
-        return preg_match('/^[\s\x00-\x1F]*[=+\-@]/u', $value) ? "'" . $value : $value;
+        return preg_match('/^[\s\x00-\x1F]*[=+\-@]/u', $value) ? "'".$value : $value;
     }
 
     private function reportContext(Request $request, ReportingService $reporting): array
@@ -57,6 +57,7 @@ class AdminReportController extends Controller
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'establishment' => ['nullable', 'integer'],
             'property' => ['nullable', 'integer'],
+            'display_currency' => ['nullable', 'in:local,international'],
         ]);
 
         $from = CarbonImmutable::parse($filters['date_from'] ?? now()->startOfMonth()->toDateString())->startOfDay();
@@ -103,7 +104,8 @@ class AdminReportController extends Controller
         }
 
         $reportProperties = $selectedPropertyId ? $properties->where('id', $selectedPropertyId)->values() : $properties;
-        $report = $reporting->build($reportProperties, $from, $to);
+        $displayCurrency = $filters['display_currency'] ?? 'local';
+        $report = $reporting->build($reportProperties, $from, $to, $displayCurrency);
 
         return compact(
             'report',
@@ -111,6 +113,7 @@ class AdminReportController extends Controller
             'properties',
             'selectedEstablishmentId',
             'selectedPropertyId',
+            'displayCurrency',
             'from',
             'to',
         );
@@ -137,11 +140,11 @@ class AdminReportController extends Controller
             'cancellations' => $operations['cancellations'],
             'cancellation_rate' => $operations['cancellation_rate'],
         ] as $metric => $value) {
-            $add(__('messages.reports.operations'), __('messages.reports.csv_' . $metric), '', '', $value);
+            $add(__('messages.reports.operations'), __('messages.reports.csv_'.$metric), '', '', $value);
         }
 
         foreach ($operations['statuses'] as $status) {
-            $add(__('messages.reports.operations'), __('messages.reports.status_breakdown'), __('messages.admin.status_' . $status['status']), '', $status['count']);
+            $add(__('messages.reports.operations'), __('messages.reports.status_breakdown'), __('messages.admin.status_'.$status['status']), '', $status['count']);
         }
         foreach ($operations['channels'] as $channel) {
             $add(__('messages.reports.operations'), __('messages.reports.booking_channels'), $channel['source'], '', $channel['count']);
@@ -152,7 +155,7 @@ class AdminReportController extends Controller
 
         foreach (['collected', 'booked_value', 'outstanding', 'subtotal', 'fees', 'taxes', 'average_booking'] as $metric) {
             foreach ($report['finance'][$metric] as $money) {
-                $add(__('messages.reports.finance'), __('messages.reports.csv_' . $metric), '', $money['currency'], $money['amount']);
+                $add(__('messages.reports.finance'), __('messages.reports.csv_'.$metric), '', $money['currency'], $money['amount']);
             }
         }
         foreach ([
@@ -161,7 +164,7 @@ class AdminReportController extends Controller
             'successful_payments' => $report['finance']['successful_payments'],
             'payment_success_rate' => $report['finance']['payment_success_rate'],
         ] as $metric => $value) {
-            $add(__('messages.reports.finance'), __('messages.reports.csv_' . $metric), '', '', $value);
+            $add(__('messages.reports.finance'), __('messages.reports.csv_'.$metric), '', '', $value);
         }
         foreach ($report['finance']['providers'] as $provider) {
             if ($provider['amounts']->isEmpty()) {

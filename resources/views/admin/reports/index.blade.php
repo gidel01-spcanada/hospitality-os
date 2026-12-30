@@ -14,6 +14,7 @@
                 'date_to' => $to->toDateString(),
                 'establishment' => $selectedEstablishmentId,
                 'property' => $selectedPropertyId,
+                'display_currency' => $displayCurrency,
             ])) }}" class="btn btn-ghost">{{ __('messages.reports.export_csv') }}</a>
             <button type="button" class="btn btn-ghost" data-print-report>{{ __('messages.reports.print') }}</button>
         </div>
@@ -50,6 +51,13 @@
                     @foreach ($properties as $property)
                         <option value="{{ $property->id }}" @selected($selectedPropertyId === $property->id)>{{ $property->name }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="display_currency">{{ __('messages.reports.display_currency') }}</label>
+                <select id="display_currency" name="display_currency">
+                    <option value="local" @selected($displayCurrency === 'local')>{{ __('messages.reports.currency_local') }}</option>
+                    <option value="international" @selected($displayCurrency === 'international')>{{ __('messages.reports.currency_international') }}</option>
                 </select>
             </div>
             <div class="report-filter-actions">

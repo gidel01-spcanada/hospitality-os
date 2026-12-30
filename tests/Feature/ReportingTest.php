@@ -165,10 +165,20 @@ class ReportingTest extends TestCase
         $this->assertSame(2, $report['operations']['guests']);
         $this->assertSame('booking', $report['operations']['channels']->first()['source']);
         $this->assertSame(1, $report['operations']['channels']->first()['count']);
-        $this->assertSame(240.0, $report['finance']['booked_value']->first()['amount']);
+        $this->assertSame('XOF', $report['finance']['booked_value']->first()['currency']);
+        $this->assertSame(157429.68, $report['finance']['booked_value']->first()['amount']);
         $this->assertSame(1, $report['quality']['review_count']);
         $this->assertSame(5.0, $report['quality']['average_rating']);
         $this->assertSame(1, $report['quality']['sources']->get('booking'));
+
+        $international = app(ReportingService::class)->build(
+            collect([$property]),
+            CarbonImmutable::parse('2026-09-01'),
+            CarbonImmutable::parse('2026-09-30'),
+            'international',
+        );
+        $this->assertSame('EUR', $international['finance']['booked_value']->first()['currency']);
+        $this->assertSame(240.0, $international['finance']['booked_value']->first()['amount']);
     }
 
     public function test_host_reporting_is_limited_to_assigned_establishments(): void

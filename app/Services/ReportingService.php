@@ -10,6 +10,7 @@ use App\Models\SiteReview;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ReportingService
 {
@@ -19,8 +20,9 @@ class ReportingService
 
     private const SUCCESSFUL_PAYMENT_STATUSES = ['paid', 'verified'];
 
-    public function build(Collection $properties, CarbonImmutable $from, CarbonImmutable $to): array
+    public function build(Collection $properties, CarbonImmutable $from, CarbonImmutable $to, string $displayCurrency = 'local'): array
     {
+        $displayCurrency = in_array($displayCurrency, ['local', 'international'], true) ? $displayCurrency : 'local';
         $propertyIds = $properties->pluck('id')->map(fn ($id) => (int) $id)->all();
         $establishmentIds = $properties->pluck('establishment_id')->filter()->unique()->values()->all();
         $periodEndExclusive = $to->addDay();
@@ -52,6 +54,7 @@ class ReportingService
         $paymentAttempts = PaymentAttempt::query()
             ->whereHas('reservation', fn (Builder $query) => $query->whereIn('property_id', $propertyIds))
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
+            ->with('reservation.property')
             ->get();
 
         $reviews = SiteReview::query()
@@ -87,20 +90,20 @@ class ReportingService
 
         $paymentBreakdown = $paymentAttempts
             ->groupBy('provider')
-            ->map(function (Collection $attempts, string $provider): array {
+            ->map(function (Collection $attempts, string $provider) use ($displayCurrency): array {
                 $successful = $attempts->whereIn('status', self::SUCCESSFUL_PAYMENT_STATUSES);
 
                 return [
                     'provider' => $provider,
                     'attempts' => $attempts->count(),
                     'successful' => $successful->count(),
-                    'amounts' => $this->moneyByCurrency($successful, 'amount'),
+                    'amounts' => $this->moneyByCurrency($successful, 'amount', $displayCurrency),
                 ];
             })
             ->sortByDesc('attempts')
             ->values();
 
-        $propertyPerformance = $properties->map(function (Property $property) use ($reservations, $occupiedReservations, $bookedValueReservations, $from, $to): array {
+        $propertyPerformance = $properties->map(function (Property $property) use ($reservations, $occupiedReservations, $bookedValueReservations, $from, $to, $displayCurrency): array {
             $propertyReservations = $reservations->where('property_id', $property->id);
             $propertyOccupied = $occupiedReservations->where('property_id', $property->id);
             $propertyBookedValue = $bookedValueReservations->where('property_id', $property->id);
@@ -109,7 +112,7 @@ class ReportingService
                 'property' => $property,
                 'reservations' => $propertyReservations->count(),
                 'occupied_nights' => $this->reservationNights($propertyOccupied, $from, $to),
-                'booked_value' => $this->moneyByCurrency($propertyBookedValue, 'total_amount'),
+                'booked_value' => $this->moneyByCurrency($propertyBookedValue, 'total_amount', $displayCurrency),
                 'cancelled' => $propertyReservations->where('status', 'cancelled')->count(),
             ];
         })->sortByDesc('occupied_nights')->values();
@@ -139,13 +142,13 @@ class ReportingService
                 'guest_origins' => $guestOrigins,
             ],
             'finance' => [
-                'collected' => $this->moneyByCurrency($receipts, 'amount'),
-                'booked_value' => $this->moneyByCurrency($bookedValueReservations, 'total_amount'),
-                'outstanding' => $this->moneyByCurrency($outstandingReservations, 'total_amount'),
-                'subtotal' => $this->moneyByCurrency($bookedValueReservations, 'subtotal'),
-                'fees' => $this->moneyByCurrency($bookedValueReservations, 'fees'),
-                'taxes' => $this->moneyByCurrency($bookedValueReservations, 'taxes'),
-                'average_booking' => $this->averageMoneyByCurrency($bookedValueReservations, 'total_amount'),
+                'collected' => $this->moneyByCurrency($receipts, 'amount', $displayCurrency),
+                'booked_value' => $this->moneyByCurrency($bookedValueReservations, 'total_amount', $displayCurrency),
+                'outstanding' => $this->moneyByCurrency($outstandingReservations, 'total_amount', $displayCurrency),
+                'subtotal' => $this->moneyByCurrency($bookedValueReservations, 'subtotal', $displayCurrency),
+                'fees' => $this->moneyByCurrency($bookedValueReservations, 'fees', $displayCurrency),
+                'taxes' => $this->moneyByCurrency($bookedValueReservations, 'taxes', $displayCurrency),
+                'average_booking' => $this->averageMoneyByCurrency($bookedValueReservations, 'total_amount', $displayCurrency),
                 'receipts' => $receipts->count(),
                 'payment_attempts' => $paymentAttempts->count(),
                 'successful_payments' => $successfulAttempts->count(),
@@ -210,25 +213,72 @@ class ReportingService
         return $dates;
     }
 
-    private function moneyByCurrency(Collection $items, string $field): Collection
+    private function moneyByCurrency(Collection $items, string $field, string $displayCurrency = 'local'): Collection
     {
         return $items
-            ->groupBy(fn ($item) => $item->currency ?: 'XOF')
+            ->map(fn ($item) => $this->displayMoney($item, $field, $displayCurrency))
+            ->groupBy('currency')
             ->map(fn (Collection $currencyItems, string $currency) => [
                 'currency' => $currency,
-                'amount' => round((float) $currencyItems->sum(fn ($item) => (float) $item->{$field}), 2),
+                'amount' => round((float) $currencyItems->sum('amount'), 2),
             ])
             ->values();
     }
 
-    private function averageMoneyByCurrency(Collection $items, string $field): Collection
+    private function averageMoneyByCurrency(Collection $items, string $field, string $displayCurrency = 'local'): Collection
     {
         return $items
-            ->groupBy(fn ($item) => $item->currency ?: 'XOF')
+            ->map(fn ($item) => $this->displayMoney($item, $field, $displayCurrency))
+            ->groupBy('currency')
             ->map(fn (Collection $currencyItems, string $currency) => [
                 'currency' => $currency,
-                'amount' => round((float) $currencyItems->avg(fn ($item) => (float) $item->{$field}), 2),
+                'amount' => round((float) $currencyItems->avg('amount'), 2),
             ])
             ->values();
+    }
+
+    private function displayMoney(object $item, string $field, string $displayCurrency): array
+    {
+        $sourceCurrency = strtoupper((string) ($item->currency ?: 'XOF'));
+        $property = $item instanceof Reservation ? $item->property : $item->reservation?->property;
+        $establishment = $property?->establishment;
+        $targetCurrency = $displayCurrency === 'international'
+            ? strtoupper((string) ($establishment?->secondary_currency ?: 'EUR'))
+            : strtoupper((string) ($establishment?->currency ?: $property?->currency ?: $sourceCurrency));
+
+        $amount = (float) $item->{$field};
+        $rate = $this->conversionRate($sourceCurrency, $targetCurrency, $establishment?->currency, $establishment?->secondary_currency, $establishment?->secondary_currency_rate);
+
+        if ($rate === null) {
+            $targetCurrency = $sourceCurrency;
+            $rate = 1;
+        }
+
+        return ['currency' => $targetCurrency, 'amount' => $amount * $rate];
+    }
+
+    private function conversionRate(string $source, string $target, ?string $local, ?string $secondary, mixed $secondaryRate): ?float
+    {
+        if ($source === $target) {
+            return 1.0;
+        }
+
+        $local = strtoupper((string) $local);
+        $secondary = strtoupper((string) $secondary);
+        $configuredRate = (float) $secondaryRate;
+        if ($configuredRate > 0 && $source === $local && $target === $secondary) {
+            return $configuredRate;
+        }
+        if ($configuredRate > 0 && $source === $secondary && $target === $local) {
+            return 1 / $configuredRate;
+        }
+
+        if (in_array($source, ['EUR', 'XOF'], true) && in_array($target, ['EUR', 'XOF'], true)) {
+            $xofPerEur = (float) (DB::table('currency_configs')->where('currency_code', 'EUR')->value('xof_per_eur') ?: 655.957);
+
+            return $source === 'EUR' ? $xofPerEur : 1 / $xofPerEur;
+        }
+
+        return null;
     }
 }
