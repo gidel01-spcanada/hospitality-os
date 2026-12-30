@@ -166,6 +166,22 @@ class ReportingService
         ];
     }
 
+    public function bookedRevenue(Collection $properties, CarbonImmutable $from, CarbonImmutable $to, string $displayCurrency = 'local'): Collection
+    {
+        $displayCurrency = in_array($displayCurrency, ['local', 'international'], true) ? $displayCurrency : 'local';
+        $propertyIds = $properties->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $reservations = Reservation::query()
+            ->whereIn('property_id', $propertyIds)
+            ->whereIn('status', self::OCCUPIED_STATUSES)
+            ->whereDate('check_in', '>=', $from->toDateString())
+            ->whereDate('check_in', '<=', $to->toDateString())
+            ->with('property.establishment')
+            ->get();
+
+        return $this->moneyByCurrency($reservations, 'total_amount', $displayCurrency);
+    }
+
     private function blockedNights(Collection $properties, CarbonImmutable $from, CarbonImmutable $to): int
     {
         return $properties->sum(function (Property $property) use ($from, $to): int {

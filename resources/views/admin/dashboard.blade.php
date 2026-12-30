@@ -52,6 +52,34 @@
             <strong>{{ $stats['active_bookings'] ?? 0 }}</strong>
         </div>
     </x-card>
+
+    <x-card variant="elevated">
+        <div class="stat-card">
+            <span>{{ __('messages.admin.current_month_revenue') }}</span>
+            <strong>@include('admin.reports._money', ['items' => $stats['current_month_revenue'] ?? collect()])</strong>
+        </div>
+    </x-card>
+
+    <x-card variant="elevated">
+        <div class="stat-card">
+            <span>{{ __('messages.admin.current_year_revenue') }}</span>
+            <strong>@include('admin.reports._money', ['items' => $stats['current_year_revenue'] ?? collect()])</strong>
+        </div>
+    </x-card>
+
+    <x-card variant="elevated">
+        <div class="stat-card">
+            <span>{{ __('messages.admin.last_year_revenue') }}</span>
+            <strong>@include('admin.reports._money', ['items' => $stats['last_year_revenue'] ?? collect()])</strong>
+        </div>
+    </x-card>
+
+    <x-card variant="elevated">
+        <div class="stat-card">
+            <span>{{ __('messages.admin.next_month_bookings') }}</span>
+            <strong>{{ $stats['next_month_bookings'] ?? 0 }}</strong>
+        </div>
+    </x-card>
 </div>
 
 <!-- Key Activities -->

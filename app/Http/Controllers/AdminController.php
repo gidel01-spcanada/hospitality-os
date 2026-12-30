@@ -9,16 +9,18 @@ use App\Models\SiteReview;
 use App\Models\User;
 use App\Support\BrandSettings;
 use App\Support\CurrentTenant;
+use App\Services\ReportingService;
 use App\Services\AccountInvitationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Carbon\CarbonImmutable;
 
 class AdminController extends Controller
 {
-    public function index(): View
+    public function index(ReportingService $reporting): View
     {
         $user = auth()->user();
 
@@ -28,6 +30,19 @@ class AdminController extends Controller
         // filtered here through their establishment (or directly, for users).
         $tenantId = app(CurrentTenant::class)->id();
         $ownedByTenant = fn ($query) => $query->whereHas('establishment', fn ($q) => $q->where('tenant_id', $tenantId));
+        $dashboardProperties = Property::query()
+            ->when($tenantId, $ownedByTenant)
+            ->with('establishment')
+            ->get();
+        $today = CarbonImmutable::now()->startOfDay();
+        $currentMonthStart = $today->startOfMonth();
+        $currentMonthEnd = $today->endOfMonth();
+        $currentYearStart = $today->startOfYear();
+        $currentYearEnd = $today->endOfYear();
+        $previousYearStart = $currentYearStart->subYear();
+        $previousYearEnd = $previousYearStart->endOfYear();
+        $nextMonthStart = $currentMonthStart->addMonth();
+        $nextMonthEnd = $nextMonthStart->endOfMonth();
 
         $stats = [
             'establishments' => Establishment::count(),
@@ -36,6 +51,15 @@ class AdminController extends Controller
             'active_bookings' => Reservation::query()
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
                 ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->count(),
+            'current_month_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentMonthStart, $currentMonthEnd),
+            'current_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentYearStart, $currentYearEnd),
+            'last_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $previousYearStart, $previousYearEnd),
+            'next_month_bookings' => Reservation::query()
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->whereDate('check_in', '>=', $nextMonthStart->toDateString())
+                ->whereDate('check_in', '<=', $nextMonthEnd->toDateString())
                 ->count(),
             'active_users' => User::query()->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId)->orWhereNull('tenant_id'))->count(),
             'pending' => Reservation::query()

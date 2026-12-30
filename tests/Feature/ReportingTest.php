@@ -207,6 +207,32 @@ class ReportingTest extends TestCase
         $this->assertSame(240.0, $international['finance']['booked_value']->first()['amount']);
     }
 
+    public function test_booked_revenue_supports_dashboard_periods(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $property = Property::query()->with('establishment')->firstOrFail();
+        Reservation::query()->create([
+            'property_id' => $property->id,
+            'source' => 'booking',
+            'reservation_ref' => 'DASHBOARD-REVENUE',
+            'external_ref' => 'DASHBOARD-REVENUE-EXT',
+            'status' => 'confirmed',
+            'check_in' => '2026-09-10',
+            'check_out' => '2026-09-12',
+            'currency' => 'EUR',
+            'total_amount' => 100,
+        ]);
+
+        $revenue = app(ReportingService::class)->bookedRevenue(
+            collect([$property]),
+            CarbonImmutable::parse('2026-09-01'),
+            CarbonImmutable::parse('2026-09-30'),
+        );
+
+        $this->assertSame('XOF', $revenue->first()['currency']);
+        $this->assertSame(65595.7, $revenue->first()['amount']);
+    }
+
     public function test_host_reporting_is_limited_to_assigned_establishments(): void
     {
         $this->seed(DatabaseSeeder::class);

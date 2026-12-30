@@ -88,7 +88,11 @@ class AuthAndAdminFlowTest extends TestCase
             ->get('/admin')
             ->assertOk()
             ->assertSee('>1<', false)
-            ->assertSee(__('messages.admin.active_reservations'));
+            ->assertSee(__('messages.admin.active_reservations'))
+            ->assertSee(__('messages.admin.current_month_revenue'))
+            ->assertSee(__('messages.admin.current_year_revenue'))
+            ->assertSee(__('messages.admin.last_year_revenue'))
+            ->assertSee(__('messages.admin.next_month_bookings'));
 
         $this->actingAs($customer)
             ->get('/admin')
