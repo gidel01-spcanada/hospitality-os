@@ -45,6 +45,13 @@
             <strong>{{ $stats['properties'] ?? 0 }}</strong>
         </div>
     </x-card>
+
+    <x-card variant="elevated">
+        <div class="stat-card">
+            <span>{{ __('messages.admin.active_reservations') }}</span>
+            <strong>{{ $stats['active_bookings'] ?? 0 }}</strong>
+        </div>
+    </x-card>
 </div>
 
 <!-- Key Activities -->

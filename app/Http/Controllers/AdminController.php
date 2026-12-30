@@ -33,6 +33,10 @@ class AdminController extends Controller
             'establishments' => Establishment::count(),
             'properties' => Property::query()->when($tenantId, $ownedByTenant)->count(),
             'bookings' => Reservation::query()->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))->count(),
+            'active_bookings' => Reservation::query()
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->count(),
             'active_users' => User::query()->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId)->orWhereNull('tenant_id'))->count(),
             'pending' => Reservation::query()
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))

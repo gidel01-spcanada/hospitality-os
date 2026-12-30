@@ -87,7 +87,8 @@ class AuthAndAdminFlowTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin')
             ->assertOk()
-            ->assertSee('>1<', false);
+            ->assertSee('>1<', false)
+            ->assertSee(__('messages.admin.active_reservations'));
 
         $this->actingAs($customer)
             ->get('/admin')

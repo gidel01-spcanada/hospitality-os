@@ -287,6 +287,7 @@ return [
         'admin.theme_updated' => 'Le thème a été mis à jour.',
         'admin.dashboard_overview' => 'Bienvenue ! Voici un aperçu de vos propriétés et réservations.',
         'admin.total_bookings' => 'Réservations totales',
+        'admin.active_reservations' => 'Réservations actives',
         'admin.pending_approvals' => 'Approbations en attente',
         'admin.active_users' => 'Utilisateurs actifs',
         'admin.active_properties' => 'Propriétés actives',
