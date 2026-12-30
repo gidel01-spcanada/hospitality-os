@@ -582,7 +582,10 @@ document.querySelectorAll('[data-date-range-picker]').forEach((picker) => {
 	});
 	const form = picker.closest('form');
 	form?.addEventListener('submit', (event) => {
-		if ((start && start < todayValue) || (end && end < todayValue) || (start && !end) || (!start && end)) {
+		if (allowPastDates && start && end) {
+			return;
+		}
+		if ((start && end && (start < todayValue || end < todayValue)) || (start && !end) || (!start && end)) {
 			event.preventDefault();
 			trigger.setAttribute('aria-invalid', 'true');
 			const errorMessage = start < todayValue || end < todayValue ? picker.dataset.pastMessage : picker.dataset.incompleteMessage;

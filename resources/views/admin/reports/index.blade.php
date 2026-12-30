@@ -29,7 +29,7 @@
 
     <x-card class="report-filter-card">
         <form method="GET" action="{{ route('admin.reports.index') }}" class="report-filters">
-            <div class="date-range-picker admin-date-range-picker" data-date-range-picker data-incomplete-message="{{ __('messages.home.select_both_dates') }}" data-past-message="{{ __('messages.home.past_dates') }}" data-start-label="{{ __('messages.reports.to') }}" data-end-label="{{ __('messages.reports.to') }}" data-placeholder="{{ __('messages.reports.from') }} / {{ __('messages.reports.to') }}">
+            <div class="date-range-picker admin-date-range-picker" data-date-range-picker data-allow-past-dates data-incomplete-message="{{ __('messages.home.select_both_dates') }}" data-past-message="{{ __('messages.home.past_dates') }}" data-start-label="{{ __('messages.reports.to') }}" data-end-label="{{ __('messages.reports.to') }}" data-placeholder="{{ __('messages.reports.from') }} / {{ __('messages.reports.to') }}">
                 <label for="report-date-range-trigger"><span>{{ __('messages.reports.from') }} / {{ __('messages.reports.to') }}</span><button type="button" id="report-date-range-trigger" class="date-range-trigger" data-date-range-trigger aria-expanded="false"><span data-date-range-label>{{ $from->toDateString() }} → {{ $to->toDateString() }}</span></button></label>
                 <input type="hidden" name="date_from" value="{{ $from->toDateString() }}" data-date-range-start required>
                 <input type="hidden" name="date_to" value="{{ $to->toDateString() }}" data-date-range-end required>
