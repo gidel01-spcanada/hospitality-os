@@ -102,7 +102,8 @@ class ReservationCsvImportTest extends TestCase
         $this->get(route('admin.bookings.index', ['view' => 'calendar']))->assertOk();
         $this->get(route('admin.arrivals.index'))->assertOk()
             ->assertSee('arrival-table', false)
-            ->assertSee('data-label=', false);
+            ->assertSee('data-label=', false)
+            ->assertSee('href="'.route('admin.reservations.show', $reservation).'"', false);
         $this->get(route('admin.imports.index'))->assertOk();
 
         $reservation->update(['status' => 'cancelled']);

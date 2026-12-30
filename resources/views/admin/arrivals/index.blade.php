@@ -52,6 +52,7 @@
                                 <th>{{ __('messages.imports.stay') }}</th>
                                 <th>{{ __('messages.imports.price') }}</th>
                                 <th>{{ __('messages.imports.presence') }}</th>
+                                <th>{{ __('messages.admin.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -71,6 +72,13 @@
                                         @else
                                             {{ __('messages.admin.status_' . $reservation->status) }}
                                         @endif
+                                    </td>
+                                    <td data-label="{{ __('messages.admin.actions') }}">
+                                        <div class="admin-row-actions">
+                                            <x-button tag="a" href="{{ route('admin.reservations.show', $reservation) }}" variant="ghost" size="sm">
+                                                {{ __('messages.admin.view') }}
+                                            </x-button>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
