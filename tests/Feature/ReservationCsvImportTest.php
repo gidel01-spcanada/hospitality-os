@@ -97,6 +97,9 @@ class ReservationCsvImportTest extends TestCase
         $this->get(route('admin.reservations.edit', $reservation))->assertOk();
         $this->get(route('admin.bookings.index', ['source' => 'booking']))->assertOk()->assertSee('Test Guest One');
         $this->get(route('admin.bookings.index', ['view' => 'calendar']))->assertOk();
+        $this->get(route('admin.arrivals.index'))->assertOk()
+            ->assertSee('arrival-table', false)
+            ->assertSee('data-label=', false);
         $this->get(route('admin.imports.index'))->assertOk();
     }
 
