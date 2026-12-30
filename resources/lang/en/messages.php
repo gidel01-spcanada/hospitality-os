@@ -1317,7 +1317,7 @@ return [
     'reservation_summary.payment_paid' => 'Payment received',
     'reservation_summary.payment_confirmed' => 'Payment confirmed',
     'reservation_summary.payment_failed' => 'Payment unsuccessful',
-    'reservation_summary.payment_cancelled' => 'Payment cancelled',
+    'reservation_summary.payment_cancelled' => 'Reservation cancelled',
     'reservation_summary.payment_not_required' => 'No payment required',
     'reservation_summary.payment_unreconciled' => 'Payment confirmed in another currency: reconciliation pending',
     'reservation_summary.financial_status' => 'Payment summary',
