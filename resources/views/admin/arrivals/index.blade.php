@@ -67,12 +67,8 @@
                                     <td data-label="{{ __('messages.imports.stay') }}">{{ $reservation->check_in->translatedFormat('d M') }} → {{ $reservation->check_out->translatedFormat('d M Y') }}<div>{{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</div></td>
                                     <td data-label="{{ __('messages.imports.price') }}">@include('admin.reservations.partials.price')</td>
                                     <td data-label="{{ __('messages.imports.presence') }}">
-                                        @if ($reservation->isImported())
-                                            @include('admin.reservations.partials.arrival-actions')
-                                        @else
-                                            {{ __('messages.admin.status_' . $reservation->status) }}
-                                        @endif
-                                    </td>
+                                        @include('admin.reservations.partials.arrival-actions')
+                                     </td>
                                     <td data-label="{{ __('messages.admin.actions') }}">
                                         <div class="admin-row-actions">
                                             <x-button tag="a" href="{{ route('admin.reservations.show', $reservation) }}" variant="ghost" size="sm">

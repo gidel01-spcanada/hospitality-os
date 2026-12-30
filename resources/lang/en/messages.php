@@ -565,6 +565,7 @@ return [
         'admin.select_property_photo' => 'Or select a photo from a property',
         'admin.existing_url_path' => 'Or use an existing URL or path',
         'admin.phone' => 'Phone',
+        'admin.contact_whatsapp' => 'Contact on WhatsApp',
         'admin.latitude' => 'Latitude',
         'admin.longitude' => 'Longitude',
         'admin.payment_methods_heading' => 'Payment methods',

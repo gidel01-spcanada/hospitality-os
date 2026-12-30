@@ -566,6 +566,7 @@ return [
         'admin.select_property_photo' => 'Ou sélectionner une photo d’un logement',
         'admin.existing_url_path' => 'Ou utiliser une URL ou un chemin existant',
         'admin.phone' => 'Téléphone',
+        'admin.contact_whatsapp' => 'Contacter sur WhatsApp',
         'admin.latitude' => 'Latitude',
         'admin.longitude' => 'Longitude',
         'admin.payment_methods_heading' => 'Moyens de paiement',

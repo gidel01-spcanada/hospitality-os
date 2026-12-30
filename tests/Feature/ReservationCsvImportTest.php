@@ -189,6 +189,44 @@ class ReservationCsvImportTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_concierge_can_confirm_arrivals_add_notes_and_contact_guests_on_whatsapp(): void
+    {
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'CONCIERGE-ARRIVAL',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'email' => 'whatsapp-guest@example.com',
+        ]);
+        $guest = \App\Models\ReservationGuest::query()->create([
+            'full_name' => 'WhatsApp Guest',
+            'phone' => '+229 90 60 00 00',
+        ]);
+        $reservation->update(['guest_id' => $guest->id]);
+
+        $this->actingAs($this->concierge)
+            ->patch(route('admin.reservations.arrival.update', $reservation), ['action' => 'arrived'])
+            ->assertRedirect();
+        $this->assertSame('checked_in', $reservation->fresh()->status);
+        $this->assertNotNull($reservation->fresh()->arrived_at);
+
+        $this->post(route('admin.reservations.internal-notes.store', $reservation), [
+            'body' => 'Guest welcomed by concierge.',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('reservation_notes', [
+            'reservation_id' => $reservation->id,
+            'user_id' => $this->concierge->id,
+            'body' => 'Guest welcomed by concierge.',
+        ]);
+
+        $this->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee('https://wa.me/22990600000', false)
+            ->assertSee(__('messages.admin.contact_whatsapp'))
+            ->assertSee('Guest welcomed by concierge.');
+    }
+
     public function test_booking_import_accepts_french_csv_headers(): void
     {
         $header = 'Numéro de réservation;Réservé par;Nom du client;Arrivée&nbsp;;Départ&nbsp;;Statut;Hébergements;Personnes;Adultes;Enfants;Tarif;Type d’hébergement;Durée (nuits);Numéro de téléphone';

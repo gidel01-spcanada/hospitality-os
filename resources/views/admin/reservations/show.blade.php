@@ -131,9 +131,8 @@
     <nav class="rsv-nav" aria-label="{{ __('messages.admin.rsv_eyebrow') }}">
         <a href="#reservation-details">{{ __('messages.admin.rsv_nav_details') }}</a>
         <a href="#reservation-customer">{{ __('messages.admin.rsv_nav_customer') }}</a>
-        @if ($imported)
-            <a href="#reservation-presence">{{ __('messages.imports.presence') }}</a>
-        @else
+        <a href="#reservation-presence">{{ __('messages.imports.presence') }}</a>
+        @if (! $imported)
             <a href="#reservation-finance">{{ __('messages.admin.rsv_nav_finance') }}</a>
             <a href="#reservation-payments">{{ __('messages.admin.rsv_nav_payments') }} @if ($pendingValidation->isNotEmpty())<span class="rsv-dot" aria-hidden="true"></span>@endif</a>
             <a href="#reservation-status">{{ __('messages.admin.rsv_nav_status') }}</a>
@@ -173,6 +172,7 @@
                         <div><dt>{{ __('messages.admin.guest') }}</dt><dd><strong>{{ $customerName }}</strong></dd></div>
                         <div><dt>{{ __('messages.common.email') }}</dt><dd>@if ($reservation->email)<a class="inline-link" href="mailto:{{ $reservation->email }}">{{ $reservation->email }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.phone') }}</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="tel:{{ preg_replace('/[^0-9+]/', '', $reservation->guest->phone) }}">{{ $reservation->guest->phone }}</a>@else — @endif</dd></div>
+                        <div><dt>WhatsApp</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}" target="_blank" rel="noopener">{{ __('messages.admin.contact_whatsapp') }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.rsv_country') }}</dt><dd>{{ $reservation->guest?->country ?: '—' }}</dd></div>
                     </dl>
                     <div class="rsv-subcard">
@@ -210,12 +210,11 @@
                 </div>
             </section>
 
-            @if ($imported)
             <section id="reservation-presence" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.imports.presence') }}</h2>
-                <p class="rsv-muted">{{ __('messages.imports.locked') }}</p>
+                @if ($imported)<p class="rsv-muted">{{ __('messages.imports.locked') }}</p>@endif
                 @include('admin.reservations.partials.arrival-actions')
-                @if ($reservation->needs_review_reason)
+                @if ($imported && $reservation->needs_review_reason)
                     <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}">
                         @csrf
                         @method('PATCH')
@@ -224,8 +223,9 @@
                     </form>
                 @endif
             </section>
-            @else
-            <section id="reservation-finance" class="rsv-card">
+
+            @if (! $imported)
+             <section id="reservation-finance" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_finance_title') }} <span class="rsv-muted">· {{ $summary['currency'] }}</span></h2>
                 <table class="rsv-table">
                     <thead><tr><th scope="col">{{ __('messages.checkout.product_description') }}</th><th scope="col" class="rsv-num">{{ __('messages.checkout.line_amount') }}</th></tr></thead>

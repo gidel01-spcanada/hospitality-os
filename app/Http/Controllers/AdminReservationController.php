@@ -181,14 +181,14 @@ class AdminReservationController extends Controller
     public function updateArrival(Request $request, Reservation $reservation): RedirectResponse
     {
         $this->ownedReservation($reservation);
-        abort_unless($reservation->isImported(), 404);
         $action = $request->validate(['action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed']])['action'];
         if ($action === 'reviewed') {
+            abort_unless($reservation->isImported(), 404);
             $reservation->update(['needs_review_reason' => null]);
 
             return back()->with('status', __('messages.imports.reviewed'));
         }
-        abort_if($reservation->status === 'cancelled', 422, __('messages.imports.arrival_unavailable'));
+        abort_if(in_array($reservation->status, ['cancelled', 'no_show'], true), 422, __('messages.imports.arrival_unavailable'));
 
         $changes = match ($action) {
             'arrived' => $reservation->arrived_at ? [] : ['arrived_at' => now(), 'arrived_by' => auth()->id()],
@@ -196,6 +196,14 @@ class AdminReservationController extends Controller
             'undo_departed' => ['departed_at' => null, 'departed_by' => null],
             'undo_arrived' => $reservation->departed_at ? [] : ['arrived_at' => null, 'arrived_by' => null],
         };
+        if (! $reservation->isImported()) {
+            $changes['status'] = match ($action) {
+                'arrived' => $reservation->status === 'confirmed' ? 'checked_in' : $reservation->status,
+                'departed' => $reservation->arrived_at ? 'completed' : $reservation->status,
+                'undo_departed' => $reservation->departed_at ? 'checked_in' : $reservation->status,
+                'undo_arrived' => $reservation->status === 'checked_in' ? 'confirmed' : $reservation->status,
+            };
+        }
         $reservation->update($changes);
 
         return back()->with('status', __('messages.imports.arrival_saved'));
