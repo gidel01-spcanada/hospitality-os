@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Establishment;
 use App\Models\AdminAvailabilityBlock;
+use App\Models\Establishment;
 use App\Models\PaymentAttempt;
 use App\Models\Property;
 use App\Models\Receipt;
 use App\Models\Reservation;
+use App\Models\SiteReview;
 use App\Models\User;
 use App\Services\ReportingService;
 use Carbon\CarbonImmutable;
@@ -122,6 +123,52 @@ class ReportingTest extends TestCase
         $this->assertStringContainsString('Section;Indicateur;', $content);
         $this->assertStringContainsString('"Revenus encaissés";;XOF;100000', $content);
         $this->assertStringContainsString($property->name, $content);
+    }
+
+    public function test_reporting_includes_imported_reservations_and_reviews(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $property = Property::query()->with('establishment')->firstOrFail();
+
+        Reservation::query()->create([
+            'property_id' => $property->id,
+            'source' => 'booking',
+            'external_ref' => 'REPORT-BOOKING-1',
+            'reservation_ref' => 'RPT-IMP-1',
+            'status' => 'confirmed',
+            'check_in' => '2026-09-10',
+            'check_out' => '2026-09-13',
+            'adults' => 2,
+            'currency' => 'EUR',
+            'subtotal' => 240,
+            'total_amount' => 240,
+        ]);
+        SiteReview::query()->create([
+            'tenant_id' => $property->establishment->tenant_id,
+            'establishment_id' => $property->establishment_id,
+            'property_id' => $property->id,
+            'source' => 'booking',
+            'reviewer_name' => 'Imported Guest',
+            'rating' => 5,
+            'reviewed_at' => '2026-09-14',
+            'is_active' => true,
+        ]);
+
+        $report = app(ReportingService::class)->build(
+            collect([$property]),
+            CarbonImmutable::parse('2026-09-01'),
+            CarbonImmutable::parse('2026-09-30'),
+        );
+
+        $this->assertSame(1, $report['operations']['reservations']);
+        $this->assertSame(3, $report['operations']['occupied_nights']);
+        $this->assertSame(2, $report['operations']['guests']);
+        $this->assertSame('booking', $report['operations']['channels']->first()['source']);
+        $this->assertSame(1, $report['operations']['channels']->first()['count']);
+        $this->assertSame(240.0, $report['finance']['booked_value']->first()['amount']);
+        $this->assertSame(1, $report['quality']['review_count']);
+        $this->assertSame(5.0, $report['quality']['average_rating']);
+        $this->assertSame(1, $report['quality']['sources']->get('booking'));
     }
 
     public function test_host_reporting_is_limited_to_assigned_establishments(): void

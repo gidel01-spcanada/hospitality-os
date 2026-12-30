@@ -14,7 +14,9 @@ use Illuminate\Support\Collection;
 class ReportingService
 {
     private const OCCUPIED_STATUSES = ['confirmed', 'checked_in', 'completed'];
+
     private const OUTSTANDING_STATUSES = ['pending', 'pending_payment'];
+
     private const SUCCESSFUL_PAYMENT_STATUSES = ['paid', 'verified'];
 
     public function build(Collection $properties, CarbonImmutable $from, CarbonImmutable $to): array
@@ -24,7 +26,6 @@ class ReportingService
         $periodEndExclusive = $to->addDay();
 
         $reservations = Reservation::query()
-            ->native()
             ->whereIn('property_id', $propertyIds)
             ->whereDate('check_in', '<', $periodEndExclusive->toDateString())
             ->whereDate('check_out', '>', $from->toDateString())
@@ -55,7 +56,13 @@ class ReportingService
 
         $reviews = SiteReview::query()
             ->active()
-            ->whereIn('establishment_id', $establishmentIds)
+            ->where(function (Builder $query) use ($propertyIds, $establishmentIds): void {
+                $query->whereIn('property_id', $propertyIds)
+                    ->orWhere(function (Builder $unassigned) use ($establishmentIds): void {
+                        $unassigned->whereNull('property_id')
+                            ->whereIn('establishment_id', $establishmentIds);
+                    });
+            })
             ->whereBetween('reviewed_at', [$from->startOfDay(), $to->endOfDay()])
             ->get();
 
