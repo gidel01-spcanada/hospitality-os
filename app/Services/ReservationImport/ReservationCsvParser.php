@@ -267,6 +267,7 @@ class ReservationCsvParser
         return match (true) {
             (bool) preg_match('/^cancell?ed($|[_ ])/', $value),
             str_starts_with($value, 'annule') => 'cancelled',
+            in_array($value, ['no_show', 'no-show', 'no show', 'noshow', 'non presentation', 'non presente', 'absent'], true) => 'no_show',
             in_array($value, ['ok', 'confirmed', 'confirme', 'past guest'], true) => 'confirmed',
             default => null,
         };

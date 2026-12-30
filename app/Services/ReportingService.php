@@ -43,7 +43,6 @@ class ReportingService
         $blockedNights = $this->blockedNights($properties, $from, $to);
         $sellableNights = max(0, $inventoryNights - $blockedNights);
         $occupiedNights = $this->reservationNights($occupiedReservations, $from, $to);
-        $allStayNights = $this->reservationNights($reservations->where('status', '!=', 'cancelled'), $from, $to);
 
         $receipts = Receipt::query()
             ->whereHas('reservation', fn (Builder $query) => $query->whereIn('property_id', $propertyIds))
@@ -69,7 +68,7 @@ class ReportingService
             ->sortByDesc('count')
             ->values();
 
-        $activeReservations = $reservations->where('status', '!=', 'cancelled');
+        $activeReservations = $reservations->whereNotIn('status', ['cancelled', 'no_show']);
         $channelBreakdown = $activeReservations
             ->groupBy(fn (Reservation $reservation) => $reservation->source ?: 'website')
             ->map(fn (Collection $items, string $source) => ['source' => $source, 'count' => $items->count()])
@@ -113,8 +112,9 @@ class ReportingService
 
         $successfulAttempts = $paymentAttempts->whereIn('status', self::SUCCESSFUL_PAYMENT_STATUSES);
         $cancelledCount = $reservations->where('status', 'cancelled')->count();
-        $averageStay = $reservations->where('status', '!=', 'cancelled')->count() > 0
-            ? round($allStayNights / $reservations->where('status', '!=', 'cancelled')->count(), 1)
+        $reportableStayReservations = $reservations->whereNotIn('status', ['cancelled', 'no_show']);
+        $averageStay = $reportableStayReservations->count() > 0
+            ? round($this->reservationNights($reportableStayReservations, $from, $to) / $reportableStayReservations->count(), 1)
             : 0.0;
 
         return [
@@ -126,9 +126,9 @@ class ReportingService
                 'blocked_nights' => $blockedNights,
                 'occupancy_rate' => $sellableNights > 0 ? min(100.0, round(($occupiedNights / $sellableNights) * 100, 1)) : 0.0,
                 'average_stay' => $averageStay,
-                'guests' => $reservations->where('status', '!=', 'cancelled')->sum(fn (Reservation $reservation) => $reservation->adults + $reservation->children + $reservation->infants),
-                'arrivals' => $reservations->where('status', '!=', 'cancelled')->filter(fn (Reservation $reservation) => $reservation->check_in->betweenIncluded($from, $to))->count(),
-                'departures' => $reservations->where('status', '!=', 'cancelled')->filter(fn (Reservation $reservation) => $reservation->check_out->betweenIncluded($from, $to))->count(),
+                'guests' => $reportableStayReservations->sum(fn (Reservation $reservation) => $reservation->adults + $reservation->children + $reservation->infants),
+                'arrivals' => $reportableStayReservations->filter(fn (Reservation $reservation) => $reservation->check_in->betweenIncluded($from, $to))->count(),
+                'departures' => $reportableStayReservations->filter(fn (Reservation $reservation) => $reservation->check_out->betweenIncluded($from, $to))->count(),
                 'cancellations' => $cancelledCount,
                 'cancellation_rate' => $reservations->count() > 0 ? round(($cancelledCount / $reservations->count()) * 100, 1) : 0.0,
                 'statuses' => $statusBreakdown,

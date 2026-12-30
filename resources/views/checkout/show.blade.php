@@ -132,14 +132,14 @@
                 @endif
 
                 @php $canSimulatePayment = $isDevEnvironment || auth()->user()?->canManageReservations(); @endphp
-                @if ($reservation->status !== 'cancelled' && $reservation->status !== 'confirmed' && $latestAttempt && $latestAttempt->status !== 'rejected' && $canSimulatePayment)
+                @if (! in_array($reservation->status, ['cancelled', 'no_show', 'confirmed'], true) && $latestAttempt && $latestAttempt->status !== 'rejected' && $canSimulatePayment)
                     <form action="{{ route('checkout.complete', ['reservation' => $reservation, 'token' => $token]) }}" method="POST" class="mt-6">
                         @csrf
                         <button type="submit" class="w-full rounded-md border border-slate-300 bg-white px-4 py-2.5 font-medium text-slate-700 hover:bg-slate-50">
                             {{ __('messages.checkout.simulate') }}
                         </button>
                     </form>
-                @elseif ($reservation->status !== 'cancelled' && $reservation->status !== 'confirmed' && $latestAttempt && $latestAttempt->status !== 'rejected' && ! $canSimulatePayment)
+                @elseif (! in_array($reservation->status, ['cancelled', 'no_show', 'confirmed'], true) && $latestAttempt && $latestAttempt->status !== 'rejected' && ! $canSimulatePayment)
                     <p class="mt-6 text-center text-sm text-slate-500">{{ __('messages.checkout.simulate_unavailable') }}</p>
                 @endif
 
@@ -162,7 +162,7 @@
     </div>
 </section>
 
-    @if (isset($paymentMethods['paypal']) && $reservation->status !== 'cancelled' && $reservation->status !== 'confirmed')
+    @if (isset($paymentMethods['paypal']) && ! in_array($reservation->status, ['cancelled', 'no_show', 'confirmed'], true))
         @php
             $paypalClientId = config('services.paypal.client_id') ?: 'test';
             $supportedPaypalCurrencies = ['EUR', 'USD', 'GBP', 'CAD', 'AUD', 'CHF'];

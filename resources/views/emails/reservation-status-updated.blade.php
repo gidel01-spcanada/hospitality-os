@@ -34,5 +34,5 @@
     @if (in_array($review_channel ?? null, ['google', 'both'], true) && !empty($google_review_url))
         <x-email.button :href="$google_review_url" variant="secondary">{{ __('messages.review_request.email_google_action') }}</x-email.button>
     @endif
-    @if ($emailEstablishmentName && !in_array($status, ['cancelled', 'completed'], true))<p style="margin:20px 0 0;">{{ __('messages.transactional.closing_stay', ['establishment' => $emailEstablishmentName]) }}</p>@endif
+    @if ($emailEstablishmentName && !in_array($status, ['cancelled', 'no_show', 'completed'], true))<p style="margin:20px 0 0">{{ __('messages.transactional.closing_stay', ['establishment' => $emailEstablishmentName]) }}</p>@endif
 @endsection

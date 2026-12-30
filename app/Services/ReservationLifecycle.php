@@ -13,10 +13,11 @@ class ReservationLifecycle
         'pending_payment' => ['pending_validation', 'confirmed', 'cancelled'],
         'pending_validation' => ['pending_payment', 'confirmed', 'cancelled'],
         'payment_failed' => ['pending_payment', 'cancelled'],
-        'confirmed' => ['checked_in', 'completed', 'cancelled'],
+        'confirmed' => ['checked_in', 'completed', 'cancelled', 'no_show'],
         'checked_in' => ['completed', 'cancelled'],
         'completed' => [],
         'cancelled' => ['pending_payment', 'confirmed'],
+        'no_show' => ['checked_in', 'confirmed'],
     ];
 
     public function assertTransition(Reservation $reservation, string $nextStatus, AvailabilityService $availability): void
@@ -32,7 +33,7 @@ class ReservationLifecycle
             ]);
         }
 
-        if ($currentStatus === 'cancelled') {
+        if (in_array($currentStatus, ['cancelled', 'no_show'], true)) {
             $property = $reservation->property()->with('establishment')->firstOrFail();
             if (! $availability->isAvailable(
                 $property,

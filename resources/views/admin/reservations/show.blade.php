@@ -7,9 +7,9 @@
     $money = fn ($amount, $currency = null) => \App\Support\ReservationSummary::money($amount, $currency ?? $summary['currency'], $locale);
     $date = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->locale($locale)->translatedFormat('d M Y') : '—';
     $dateTime = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->locale($locale)->translatedFormat('d M Y · H:i') : '—';
-    $statusTones = ['pending' => 'warning', 'pending_payment' => 'warning', 'pending_validation' => 'info', 'payment_failed' => 'error', 'confirmed' => 'success', 'checked_in' => 'success', 'completed' => 'neutral', 'cancelled' => 'error'];
+    $statusTones = ['pending' => 'warning', 'pending_payment' => 'warning', 'pending_validation' => 'info', 'payment_failed' => 'error', 'confirmed' => 'success', 'checked_in' => 'success', 'completed' => 'neutral', 'cancelled' => 'error', 'no_show' => 'error'];
     $paymentTones = ['paid' => 'success', 'confirmed' => 'success', 'partial' => 'warning', 'pending' => 'warning', 'pending_validation' => 'info', 'failed' => 'error', 'cancelled' => 'neutral', 'not_required' => 'neutral', 'unreconciled' => 'info'];
-    $statuses = ['pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled'];
+    $statuses = ['pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'];
     $establishment = $reservation->property?->establishment;
     $authUser = auth()->user();
     $canOpenEstablishment = $establishment && $authUser->isEstablishmentManager() && $authUser->managesEstablishment($establishment->id);
@@ -113,7 +113,7 @@
         <div class="rsv-kpi">
             <span class="rsv-kpi-label">{{ __('messages.reservation_summary.paid') }}</span>
             <strong class="rsv-kpi-value rsv-kpi-money" data-rsv-paid>{{ $money($summary['paid']) }}</strong>
-            @if ((float) $summary['refunded'] > 0)<span class="rsv-kpi-sub">{{ __('messages.transactional.refund_done', ['amount' => $money($summary['refunded'])]) }}</span>@endif
+            @if ((float) $summary['refunded'] > 0)<span class="rsv-kpi-sub>{{ __('messages.transactional.refund_done', ['amount' => $money($summary['refunded'])]) }}</span>@endif
         </div>
         <div class="rsv-kpi {{ $validating !== null ? 'rsv-kpi-info' : ((float) $remaining > 0 ? 'rsv-kpi-warning' : 'rsv-kpi-success') }}">
             @if ($validating !== null)

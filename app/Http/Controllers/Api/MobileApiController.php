@@ -141,7 +141,7 @@ class MobileApiController extends Controller
     ): JsonResponse
     {
         $this->authorizeStaffReservation($request, $reservation);
-        $validated = $request->validate(['status' => ['required', 'in:pending,pending_payment,pending_validation,payment_failed,confirmed,checked_in,completed,cancelled'], 'notes' => ['nullable', 'string', 'max:500']]);
+        $validated = $request->validate(['status' => ['required', 'in:pending,pending_payment,pending_validation,payment_failed,confirmed,checked_in,completed,cancelled,no_show'], 'notes' => ['nullable', 'string', 'max:500']]);
         $reservationLifecycle->assertTransition($reservation, $validated['status'], $availabilityService);
         $changed = $reservation->status !== $validated['status'];
         $reservation->update(['status' => $validated['status'], 'notes' => $validated['notes'] ?? $reservation->notes]);

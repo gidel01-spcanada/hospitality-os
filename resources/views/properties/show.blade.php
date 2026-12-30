@@ -394,7 +394,7 @@
 
                 @php
                     $availabilityBlockedRanges = $property->availabilityBlocks->map(fn ($block) => [$block->start_date->toDateString(), $block->end_date->toDateString()])->values();
-                    $availabilityReservedRanges = collect($property->reservations->where('status', '!=', 'cancelled')->map(fn ($reservation) => [$reservation->check_in->toDateString(), $reservation->check_out->toDateString()])->all());
+                    $availabilityReservedRanges = collect($property->reservations->whereNotIn('status', ['cancelled', 'no_show'])->map(fn ($reservation) => [$reservation->check_in->toDateString(), $reservation->check_out->toDateString()])->all());
                     $availabilityReservedRanges = $availabilityReservedRanges->merge($property->calendarFeeds->where('is_enabled', true)->flatMap(fn ($feed) => $feed->events->map(fn ($event) => [$event->start_date->toDateString(), $event->end_date->toDateString()])))->values();
                 @endphp
                 <div class="detail-card property-availability-card">

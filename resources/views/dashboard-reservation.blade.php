@@ -19,7 +19,7 @@
 
     <section class="container dashboard-grid portal-reservation-detail">
         @php
-            $canModifyReservation = ! in_array($reservation->status, ['cancelled', 'completed'], true);
+            $canModifyReservation = ! in_array($reservation->status, ['cancelled', 'no_show', 'completed'], true);
             $activeReservationView = $canModifyReservation && request()->query('view') === 'edit' ? 'edit' : 'details';
         @endphp
         <div class="section-tabs-shell full-width">

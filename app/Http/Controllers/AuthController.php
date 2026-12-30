@@ -113,7 +113,7 @@ class AuthController extends Controller
             $periodFilter = 'upcoming';
         }
 
-        $statuses = ['pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled'];
+        $statuses = ['pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'];
         $statusFilter = $request->validate([
             'status' => ['nullable', 'string'],
         ])['status'] ?? '';
@@ -129,19 +129,19 @@ class AuthController extends Controller
                     $query->where('user_id', $user->id)
                         ->orWhereRaw('LOWER(email) = ?', [strtolower($user->email)]);
                 })
-                ->when($periodFilter === 'upcoming', fn ($query) => $query->whereDate('check_in', '>', today())->whereNotIn('status', ['cancelled', 'completed']))
+                ->when($periodFilter === 'upcoming', fn ($query) => $query->whereDate('check_in', '>', today())->whereNotIn('status', ['cancelled', 'no_show', 'completed']))
                 ->when($periodFilter === 'current', fn ($query) => $query->where(function ($current) {
                     $current->where('status', 'checked_in')->orWhere(function ($dates) {
-                        $dates->whereDate('check_in', '<=', today())->whereDate('check_out', '>', today())->whereNotIn('status', ['cancelled', 'completed']);
+                        $dates->whereDate('check_in', '<=', today())->whereDate('check_out', '>', today())->whereNotIn('status', ['cancelled', 'no_show', 'completed']);
                     });
                 }))
                 ->when($periodFilter === 'completed', fn ($query) => $query->where(function ($completed) {
                     $completed->where('status', 'completed')->orWhere(function ($dates) {
-                        $dates->whereDate('check_out', '<=', today())->where('status', '!=', 'cancelled');
+                        $dates->whereDate('check_out', '<=', today())->whereNotIn('status', ['cancelled', 'no_show']);
                     });
                 }))
                 ->when($periodFilter === 'cancelled', fn ($query) => $query->where('status', 'cancelled'))
-                ->when($statusFilter === 'active', fn ($query) => $query->whereNotIn('status', ['cancelled', 'completed']))
+                ->when($statusFilter === 'active', fn ($query) => $query->whereNotIn('status', ['cancelled', 'no_show', 'completed']))
                 ->when(in_array($statusFilter, $statuses, true), fn ($query) => $query->where('status', $statusFilter))
                 ->with(['property.establishment.translations', 'property.translations', 'property.images', 'receipts', 'paymentAttempts', 'guest', 'user', 'priceLines'])
                 ->orderByDesc('created_at')
@@ -261,7 +261,7 @@ class AuthController extends Controller
             403,
             __('messages.errors.reservation_access')
         );
-        abort_unless($reservation->status !== 'cancelled' && $reservation->status !== 'completed', 422, __('messages.reservation.modification_unavailable'));
+        abort_unless(! in_array($reservation->status, ['cancelled', 'no_show', 'completed'], true), 422, __('messages.reservation.modification_unavailable'));
 
         $validated = $request->validate([
             'check_in' => ['required', 'date', 'after_or_equal:today'],

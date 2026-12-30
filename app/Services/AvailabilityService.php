@@ -27,7 +27,7 @@ class AvailabilityService
         $conflicts = Reservation::query()
             ->native()
             ->where('property_id', $property->id)
-            ->where('status', '!=', 'cancelled')
+            ->whereNotIn('status', ['cancelled', 'no_show'])
             ->where(function ($query): void {
                 $query->whereNotIn('status', ['pending', 'pending_payment', 'payment_failed'])
                     ->orWhere('created_at', '>=', now()->subHours(self::PENDING_HOLD_HOURS));

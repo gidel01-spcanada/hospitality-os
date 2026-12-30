@@ -160,7 +160,7 @@ class ReservationImporter
         $candidates = Reservation::query()->with('guest')
             ->where('property_id', $property->id)
             ->whereNull('external_ref')
-            ->where('status', '!=', 'cancelled')
+            ->whereNotIn('status', ['cancelled', 'no_show'])
             ->whereDate('check_in', $row['check_in'])
             ->whereDate('check_out', $row['check_out'])
             ->get();

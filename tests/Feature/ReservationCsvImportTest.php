@@ -10,6 +10,7 @@ use App\Models\ReservationImport;
 use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\ReservationImport\ReservationCsvParser;
+use App\Services\ReservationLifecycle;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -115,6 +116,16 @@ class ReservationCsvImportTest extends TestCase
             'status' => 'cancelled',
         ]))->assertOk()
             ->assertSee('reservation-calendar-item is-cancelled', false);
+
+        $reservation->update(['status' => 'no_show']);
+        $this->get(route('admin.bookings.index'))->assertOk()->assertDontSee('Test Guest One');
+        $this->get(route('admin.bookings.index', ['status' => 'no_show']))->assertOk()->assertSee('Test Guest One');
+        $this->get(route('admin.bookings.index', [
+            'view' => 'calendar',
+            'month' => $reservation->check_in->format('Y-m'),
+            'status' => 'no_show',
+        ]))->assertOk()
+            ->assertSee('reservation-calendar-item is-no-show', false);
     }
 
     public function test_completed_stay_without_guest_email_notifies_staff_once(): void
@@ -147,13 +158,35 @@ class ReservationCsvImportTest extends TestCase
             "\xEF\xBB\xBF".self::BOOKING_HEADER."\n"
             ."1,A,A,2030-01-10,2030-01-12,ok,1,2,2,0,87.38 EUR,Unit,2,2.34706E+12\n"
             ."2,B,B,2030-01-10,2030-01-12,no_idea,1,2,2,0,87.38 EUR,Unit,2,\n"
-            ."3,C,C,2030-01-10,2030-01-12,ok,2,4,4,0,87.38 EUR,Unit,2,\n",
+            ."3,C,C,2030-01-10,2030-01-12,ok,2,4,4,0,87.38 EUR,Unit,2,\n"
+            ."4,D,D,2030-01-10,2030-01-12,no_show,1,2,2,0,87.38 EUR,Unit,2,\n",
             'booking',
         );
         $this->assertNull($booking[0]['phone']);
         $this->assertSame('phone_rejected', $booking[0]['warning']);
         $this->assertSame('unknown_status', $booking[1]['error']);
         $this->assertSame('multi_room', $booking[2]['error']);
+        $this->assertSame('no_show', $booking[3]['status']);
+        $this->assertNull($booking[3]['error']);
+    }
+
+    public function test_confirmed_reservation_can_transition_to_no_show_and_reopen(): void
+    {
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'NO-SHOW-LIFECYCLE',
+            'status' => 'confirmed',
+            'check_in' => today()->addDays(35),
+            'check_out' => today()->addDays(37),
+        ]);
+        $lifecycle = app(ReservationLifecycle::class);
+        $availability = app(AvailabilityService::class);
+
+        $lifecycle->assertTransition($reservation, 'no_show', $availability);
+        $reservation->update(['status' => 'no_show']);
+        $lifecycle->assertTransition($reservation, 'confirmed', $availability);
+
+        $this->assertTrue(true);
     }
 
     public function test_booking_import_accepts_french_csv_headers(): void

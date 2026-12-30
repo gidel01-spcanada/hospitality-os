@@ -514,7 +514,7 @@ class CheckoutController extends Controller
                         ]),
                     ]);
 
-                    if (! in_array($attempt->reservation->status, ['cancelled', 'confirmed', 'checked_in', 'completed'], true)) {
+                    if (! in_array($attempt->reservation->status, ['cancelled', 'no_show', 'confirmed', 'checked_in', 'completed'], true)) {
                         $statusChanged = $attempt->reservation->status !== 'pending_validation';
                         $attempt->reservation->update(['status' => 'pending_validation']);
                         if ($statusChanged) {

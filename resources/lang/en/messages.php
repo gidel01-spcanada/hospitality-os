@@ -248,6 +248,7 @@ return [
         'admin.status_checked_in' => 'Checked in',
         'admin.status_completed' => 'Completed',
         'admin.status_cancelled' => 'Cancelled',
+        'admin.status_no_show' => 'No-show',
         'admin.save_status' => 'Save status',
         'admin.save_note' => 'Save note',
         'flash.reservation_notes_saved' => 'Reservation notes saved.',

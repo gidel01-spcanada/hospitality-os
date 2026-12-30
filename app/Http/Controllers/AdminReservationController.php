@@ -226,7 +226,7 @@ class AdminReservationController extends Controller
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
-            ->when(! $request->filled('status'), fn ($query) => $query->where('status', '!=', 'cancelled'))
+            ->when(! $request->filled('status'), fn ($query) => $query->whereNotIn('status', ['cancelled', 'no_show']))
             ->when(in_array($request->query('source'), ['booking', 'airbnb', 'platform'], true), fn ($query) => $request->query('source') === 'platform'
                 ? $query->native()
                 : $query->where('source', $request->query('source')))
@@ -448,7 +448,7 @@ class AdminReservationController extends Controller
         $this->ownedReservation($reservation);
 
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:pending,pending_payment,pending_validation,payment_failed,confirmed,checked_in,completed,cancelled'],
+            'status' => ['required', 'string', 'in:pending,pending_payment,pending_validation,payment_failed,confirmed,checked_in,completed,cancelled,no_show'],
             'notes' => ['nullable', 'string', 'max:500'],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'refund_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],

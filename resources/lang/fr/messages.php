@@ -249,6 +249,7 @@ return [
         'admin.status_checked_in' => 'Arrivée enregistrée',
         'admin.status_completed' => 'Terminée',
         'admin.status_cancelled' => 'Annulée',
+        'admin.status_no_show' => 'Non-présentation',
         'admin.save_status' => 'Enregistrer le statut',
         'admin.save_note' => 'Enregistrer la note',
         'flash.reservation_notes_saved' => 'Notes de réservation enregistrées.',

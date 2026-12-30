@@ -11,6 +11,12 @@
     color: #7a271a;
 }
 
+.reservation-calendar-item.is-no-show {
+    border-left-color: #b42318;
+    background: #fee4e2;
+    color: #7a271a;
+}
+
 @media (max-width: 767px) {
     .booking-page-header-content { flex-direction: column; }
     .booking-page-header-actions { width: 100%; justify-content: stretch; }
@@ -94,6 +100,7 @@
                     <option value="confirmed" {{ request('status') === 'confirmed' ? 'selected' : '' }}>{{ __('messages.admin.status_confirmed') }}</option>
                     <option value="checked_in" {{ request('status') === 'checked_in' ? 'selected' : '' }}>{{ __('messages.admin.status_checked_in') }}</option>
                     <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>{{ __('messages.admin.cancellations') }}</option>
+                    <option value="no_show" {{ request('status') === 'no_show' ? 'selected' : '' }}>{{ __('messages.admin.status_no_show') }}</option>
                     <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>{{ __('messages.admin.status_completed') }}</option>
                 </select>
             </div>
@@ -149,7 +156,7 @@
                         <time datetime="{{ $day->toDateString() }}">{{ $day->day }}</time>
                         @foreach ($calendarReservations as $booking)
                             @if ($booking->check_in->lte($day) && $booking->check_out->gt($day))
-                                <a class="reservation-calendar-item {{ $booking->status === 'cancelled' ? 'is-cancelled' : '' }}" href="{{ route('admin.reservations.show', $booking) }}">
+                                <a class="reservation-calendar-item {{ $booking->status === 'cancelled' ? 'is-cancelled' : ($booking->status === 'no_show' ? 'is-no-show' : '') }}" href="{{ route('admin.reservations.show', $booking) }}">
                                     <strong>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.imports.anonymous_guest') }}</strong>
                                     <span>{{ $booking->property?->name }}</span>
                                     @if ($booking->isImported())<span>{{ __('messages.imports.source_' . $booking->source) }}</span>@endif
@@ -203,6 +210,7 @@
                                 'pending_validation' => 'warning',
                                 'confirmed' => 'success',
                                 'cancelled' => 'error',
+                                'no_show' => 'error',
                                 'completed' => 'info',
                                 'checked_in' => 'success',
                             ];
