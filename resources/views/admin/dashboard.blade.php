@@ -149,13 +149,26 @@
 @else
 <div class="admin-dashboard-section">
     <x-card variant="outlined">
-        <div class="card-body" style="text-align: center;">
-            <svg class="icon icon-xl" style="margin-bottom: var(--space-4); color: var(--theme-primary);" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M5.85 3.5a.75.75 0 00-1.117-1.007A19.5 19.5 0 005.503 19.5h12.994a19.5 19.5 0 00.617-16.007.75.75 0 00-1.117 1.007A18 18 0 0018.503 19.5H5.503a18 18 0 00.347-15.993z" />
-            </svg>
-            <h3 style="margin-bottom: var(--space-2);">{{ __('messages.admin.concierge_title') }}</h3>
-            <p style="color: var(--text-secondary); margin-bottom: var(--space-4);">{{ __('messages.admin.concierge_message') }}</p>
-            <x-button tag="a" href="/admin/reservations" variant="primary">{{ __('messages.admin.open_reservations') }}</x-button>
+        <div class="card-header">
+            <h3>{{ __('messages.imports.arrivals_title') }}</h3>
+            <p class="admin-dashboard-section-description">{{ __('messages.imports.arrivals_description') }}</p>
+        </div>
+        <div class="card-body">
+            @forelse ($upcomingArrivals as $arrival)
+                <div class="report-summary-row">
+                    <span>
+                        <strong>{{ $arrival->guest?->full_name ?: ($arrival->email ?: __('messages.imports.anonymous_guest')) }}</strong>
+                        <small>{{ $arrival->property?->name }}</small>
+                    </span>
+                    <time datetime="{{ $arrival->check_in->toDateString() }}">{{ $arrival->check_in->translatedFormat('d M Y') }}</time>
+                </div>
+            @empty
+                <p class="empty-note">{{ __('messages.imports.no_movement') }}</p>
+            @endforelse
+            <div class="form-actions">
+                <x-button tag="a" href="{{ route('admin.arrivals.index') }}" variant="primary">{{ __('messages.admin.view') }}</x-button>
+                <x-button tag="a" href="{{ route('admin.reservations.index') }}" variant="secondary">{{ __('messages.admin.open_reservations') }}</x-button>
+            </div>
         </div>
     </x-card>
 </div>

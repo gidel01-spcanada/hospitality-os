@@ -238,13 +238,15 @@ class AuthAndAdminFlowTest extends TestCase
 
         $this->actingAs($concierge)->get('/admin')->assertOk();
         $this->actingAs($concierge)->get('/admin')
-            ->assertDontSee(route('admin.bookings.create'), false);
-        $this->actingAs($concierge)->get('/admin')
+            ->assertDontSee(route('admin.bookings.create'), false)
             ->assertSee('href="' . route('account.profile') . '"', false)
+            ->assertSee('href="' . route('admin.arrivals.index') . '"', false)
+            ->assertSee(__('messages.imports.arrivals_title'))
             ->assertDontSee('href="' . route('admin.users.index') . '"', false)
             ->assertDontSee('href="' . route('admin.properties.index') . '"', false)
             ->assertDontSee('href="' . route('admin.settings') . '"', false);
         $this->actingAs($concierge)->get('/admin/reservations')->assertOk();
+        $this->actingAs($concierge)->get(route('admin.arrivals.index'))->assertOk();
         $this->actingAs($concierge)->get('/admin/reservations')
             ->assertDontSee(route('admin.bookings.create'), false);
         $this->actingAs($concierge)->get(route('admin.bookings.create'))->assertForbidden();

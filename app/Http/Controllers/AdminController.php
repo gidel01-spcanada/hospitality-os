@@ -68,7 +68,18 @@ class AdminController extends Controller
                 ->count(),
         ];
 
-        return view('admin.dashboard', compact('user', 'stats'));
+        $upcomingArrivals = Reservation::query()
+            ->with(['property', 'guest'])
+            ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+            ->when($user->isHost(), fn ($query) => $query->whereHas('property', fn ($q) => $q->whereIn('establishment_id', $user->establishments()->pluck('establishments.id'))))
+            ->whereIn('status', ['confirmed', 'checked_in'])
+            ->whereDate('check_in', '>=', $today->toDateString())
+            ->whereDate('check_in', '<=', $today->copy()->addDays(7)->toDateString())
+            ->orderBy('check_in')
+            ->limit(8)
+            ->get();
+
+        return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals'));
     }
 
     public function settings(): View
