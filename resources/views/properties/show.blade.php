@@ -440,7 +440,7 @@
                                         </div>
                                         <x-review-property :review="$review" />
                                         @if ($review->review_text)
-                                            <p class="review-quote">{{ $review->review_text }}</p>
+                                            <x-review-text :text="$review->review_text" />
                                         @else
                                             <p class="review-quote review-no-comment">{{ __('messages.reviews.no_comment') }}</p>
                                         @endif

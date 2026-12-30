@@ -206,6 +206,7 @@
                             </p>
                             @if ($review->reviewed_at)<time datetime="{{ $review->reviewed_at->toDateString() }}">{{ $review->reviewed_at->translatedFormat('d M Y') }}</time>@endif
                             <p class="review-quote">{{ $review->review_text ?: __('messages.reviews.no_comment') }}</p>
+                            <x-review-text :text="$review->review_text ?: __('messages.reviews.no_comment')" />
                         </article>
                     @empty
                         <p class="empty-state">{{ $reviewStats['count'] ? __('messages.establishments.reviews_no_match') : __('messages.properties.no_reviews') }}</p>

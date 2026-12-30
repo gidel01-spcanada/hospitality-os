@@ -106,7 +106,7 @@
                             <p>{{ $review->source_label }} · {{ $review->property?->name ?? __('messages.admin.review_establishment_wide') }}</p>
                             <strong>{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</strong>
                             @if($review->review_text)
-                                <p>{{ $review->review_text }}</p>
+                                <x-review-text :text="$review->review_text" class="" />
                             @endif
                             @if($review->source_url)
                                 <a href="{{ $review->source_url }}" target="_blank" rel="noopener noreferrer">Voir la source</a>

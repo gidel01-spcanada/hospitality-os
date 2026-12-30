@@ -40,7 +40,7 @@
                         <time class="review-date" datetime="{{ $review->reviewed_at->toDateString() }}">{{ $review->reviewed_at->format('d/m/Y') }}</time>
                     @endif
                     @if ($review->review_text)
-                        <p class="review-quote">“{{ $review->review_text }}”</p>
+                        <x-review-text :text="$review->review_text" quoted />
                     @else
                         <p class="review-quote review-no-comment">{{ __('messages.reviews.no_comment') }}</p>
                     @endif

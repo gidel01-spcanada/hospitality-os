@@ -708,7 +708,7 @@ class PropertyAdminControlsTest extends TestCase
             'source' => 'google',
         ]);
 
-        $bookingCsv = "\"Date du commentaire\",\"Nom du client\",\"Num??ro de r??servation\",\"Titre du commentaire\",\"Commentaire positif\",\"Commentaire n??gatif\",\"Note des commentaires\",\"Personnel\",\"Propret??\",\"Situation g??ographique\",\"??quipements\",\"Confort\",\"Rapport qualit??/prix\",\"R??ponse de l'??tablissement\",\"Num�ro de propriete\"\n"
+        $bookingCsv = "\"Date du commentaire\",\"Nom du client\",\"Num??ro de r??servation\",\"Titre du commentaire\",\"Commentaire positif\",\"Commentaire n??gatif\",\"Note des commentaires\",\"Personnel\",\"Propret??\",\"Situation g??ographique\",\"??quipements\",\"Confort\",\"Rapport qualit??/prix\",\"Property reply\",\"Numéro de chambre\"\n"
             . "\"7-21-2024 23:04\",\"Youssaou\",\"4930482205\",\"Appartement agréable\",\"Très joli logement\",\"\",8,10,10,7.5,10,10,10,,\"Appartement 401\"\n"
             . "\"8-25-2024 22:03\",\"Marie Paule\",\"4931602569\",\"Séjour\",\"Propre et confortable.\nCuisine bien équipée.\",\"\",10,10,10,10,10,10,10,,\"Appartement 402\"";
 

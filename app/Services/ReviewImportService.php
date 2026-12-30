@@ -226,7 +226,13 @@ class ReviewImportService
     private function propertyHeaderColumn(array $header): ?int
     {
         foreach ($header as $index => $value) {
-            if (str_contains($value, 'propriet') || str_contains($value, 'property') || in_array($value, ['room', 'room name'], true)) {
+            $isPropertyColumn = str_contains($value, 'propriet')
+                || str_contains($value, 'property')
+                || str_contains($value, 'chambre')
+                || in_array($value, ['room', 'room name', 'room number', 'numero de chambre', 'numero de la chambre'], true);
+            $isReplyColumn = str_contains($value, 'reply') || str_contains($value, 'response');
+
+            if ($isPropertyColumn && ! $isReplyColumn) {
                 return $index;
             }
         }

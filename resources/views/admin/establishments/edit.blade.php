@@ -272,7 +272,6 @@
                                     <h4>{{ $review->reviewer_name }}</h4>
                                     <p>{{ $review->source_label }} · {{ $review->property?->localized('name') ?? __('messages.admin.review_establishment_wide') }}</p>
                                     <strong>{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</strong>
-                                    @if ($review->review_text)<p>{{ $review->review_text }}</p>@endif
 
                                     <form method="POST" action="{{ route('admin.establishments.reviews.update', [$establishment, $review]) }}" class="review-admin-form">
                                         @csrf
