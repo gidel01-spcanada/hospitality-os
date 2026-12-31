@@ -871,6 +871,19 @@ button, input, select {
     gap: 1.25rem;
 }
 
+.whatsapp-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.whatsapp-action svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 auto;
+    color: #1f9d55;
+}
+
 .global-reservation-search {
     display: flex;
     align-items: stretch;

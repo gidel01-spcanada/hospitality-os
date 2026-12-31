@@ -22,7 +22,7 @@
     <summary>{{ $label ?? __('messages.properties.share') }}</summary>
     <div class="share-links">
         <button type="button" data-native-share hidden>{{ __('messages.properties.share_native') }}</button>
-        <a data-share-network="whatsapp" href="https://wa.me/?text={{ $encodedShareTitle }}%20{{ $encodedShareUrl }}" target="_blank" rel="noopener noreferrer">{{ __('messages.properties.share_whatsapp') }}</a>
+        <a data-share-network="whatsapp" class="whatsapp-action" href="https://wa.me/?text={{ $encodedShareTitle }}%20{{ $encodedShareUrl }}" target="_blank" rel="noopener noreferrer"><x-social-icon network="whatsapp" />{{ __('messages.properties.share_whatsapp') }}</a>
         <a data-share-network="facebook" href="https://www.facebook.com/sharer/sharer.php?u={{ $encodedShareUrl }}" target="_blank" rel="noopener noreferrer">{{ __('messages.properties.share_facebook') }}</a>
         <a data-share-network="x" href="https://twitter.com/intent/tweet?text={{ $encodedShareTitle }}&url={{ $encodedShareUrl }}" target="_blank" rel="noopener noreferrer">{{ __('messages.properties.share_x') }}</a>
         <a data-share-network="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url={{ $encodedShareUrl }}" target="_blank" rel="noopener noreferrer">{{ __('messages.properties.share_linkedin') }}</a>

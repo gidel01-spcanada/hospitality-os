@@ -207,7 +207,7 @@
                         <div><dt>{{ __('messages.admin.guest') }}</dt><dd><strong>{{ $customerName }}</strong></dd></div>
                         <div><dt>{{ __('messages.common.email') }}</dt><dd>@if ($reservation->email)<a class="inline-link" href="mailto:{{ $reservation->email }}">{{ $reservation->email }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.phone') }}</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="tel:{{ preg_replace('/[^0-9+]/', '', $reservation->guest->phone) }}">{{ $reservation->guest->phone }}</a>@else — @endif</dd></div>
-                        <div><dt>WhatsApp</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}" target="_blank" rel="noopener">{{ __('messages.admin.contact_whatsapp') }}</a>@else — @endif</dd></div>
+                        <div><dt>WhatsApp</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link whatsapp-action" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.admin.contact_whatsapp') }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.messages_title') }}</dt><dd>@if ($customerThread)<a class="inline-link" href="{{ route('admin.messages.show', $customerThread) }}">{{ __('messages.admin.message_customer') }}</a>@else <span class="rsv-muted">{{ __('messages.messages.account_required') }}</span> @endif</dd></div>
                         <div><dt>{{ __('messages.admin.rsv_country') }}</dt><dd>{{ $reservation->guest?->country ?: '—' }}</dd></div>
                     </dl>
@@ -346,7 +346,7 @@
                             <a class="btn btn-primary btn-full" href="{{ route('admin.messages.show', $customerThread) }}?share_wifi=1">{{ __('messages.admin.wifi_send_message') }}</a>
                         @endif
                         @if ($reservation->guest?->phone)
-                            <a class="btn btn-ghost btn-full" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($wifiMessage) }}" target="_blank" rel="noopener">{{ __('messages.admin.wifi_share_whatsapp') }}</a>
+                            <a class="btn btn-ghost btn-full whatsapp-action" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($wifiMessage) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.admin.wifi_share_whatsapp') }}</a>
                         @endif
                     </div>
                 </section>
@@ -365,7 +365,7 @@
                             <a class="btn btn-primary btn-full" href="{{ route('admin.messages.show', $customerThread) }}?share_electricity=1">{{ __('messages.admin.electricity_send_message') }}</a>
                         @endif
                         @if ($reservation->guest?->phone)
-                            <a class="btn btn-ghost btn-full" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($electricityMessage) }}" target="_blank" rel="noopener">{{ __('messages.admin.electricity_share_whatsapp') }}</a>
+                            <a class="btn btn-ghost btn-full whatsapp-action" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($electricityMessage) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.admin.electricity_share_whatsapp') }}</a>
                         @endif
                     </div>
                 </section>

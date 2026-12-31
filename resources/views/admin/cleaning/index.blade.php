@@ -20,7 +20,7 @@
         <strong>{{ __('messages.cleaning.share_ready') }}</strong>
         <input value="{{ $sharedUrl }}" readonly aria-label="{{ __('messages.cleaning.share_url') }}">
         <button type="button" class="btn btn-ghost" data-copy-text="{{ $sharedUrl }}">{{ __('messages.cleaning.copy_link') }}</button>
-        <a class="btn btn-ghost" href="https://wa.me/?text={{ urlencode(__('messages.cleaning.whatsapp_message', ['url' => $sharedUrl])) }}" target="_blank" rel="noopener">{{ __('messages.cleaning.share_whatsapp') }}</a>
+        <a class="btn btn-ghost whatsapp-action" href="https://wa.me/?text={{ urlencode(__('messages.cleaning.whatsapp_message', ['url' => $sharedUrl])) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.cleaning.share_whatsapp') }}</a>
         <a class="btn btn-ghost" href="{{ $sharedUrl }}" target="_blank" rel="noopener">{{ __('messages.cleaning.open') }}</a>
     </div>
 @endif
@@ -81,7 +81,7 @@
     <h2>{{ __('messages.cleaning.active_shares') }}</h2>
     @foreach($shares as $share)
         @php $shareUrl = route('cleaning.public', $share->token); @endphp
-        <div class="cleaning-share-row"><div><strong>{{ $share->period_start->format('d/m/Y') }} - {{ $share->period_end->format('d/m/Y') }}</strong><span>{{ $share->assignee_name ? __('messages.cleaning.for_assignee', ['name' => $share->assignee_name]) : __('messages.cleaning.all_assignees') }} · {{ __('messages.cleaning.expires', ['date' => $share->expires_at?->format('d/m/Y')]) }}</span></div><div class="cleaning-share-actions"><a href="https://wa.me/?text={{ urlencode(__('messages.cleaning.whatsapp_message', ['url' => $shareUrl])) }}" target="_blank" rel="noopener">{{ __('messages.cleaning.share_whatsapp') }}</a><a href="{{ route('cleaning.public.pdf', $share->token) }}">PDF</a><a href="{{ $shareUrl }}" target="_blank" rel="noopener">{{ __('messages.cleaning.open') }}</a></div><form method="POST" action="{{ route('admin.cleaning.shares.revoke', $share) }}" data-confirm-message="{{ __('messages.cleaning.revoke_confirmation') }}">@csrf @method('DELETE')<button class="btn btn-danger" type="submit">{{ __('messages.cleaning.revoke') }}</button></form></div>
+        <div class="cleaning-share-row"><div><strong>{{ $share->period_start->format('d/m/Y') }} - {{ $share->period_end->format('d/m/Y') }}</strong><span>{{ $share->assignee_name ? __('messages.cleaning.for_assignee', ['name' => $share->assignee_name]) : __('messages.cleaning.all_assignees') }} · {{ __('messages.cleaning.expires', ['date' => $share->expires_at?->format('d/m/Y')]) }}</span></div><div class="cleaning-share-actions"><a class="whatsapp-action" href="https://wa.me/?text={{ urlencode(__('messages.cleaning.whatsapp_message', ['url' => $shareUrl])) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.cleaning.share_whatsapp') }}</a><a href="{{ route('cleaning.public.pdf', $share->token) }}">PDF</a><a href="{{ $shareUrl }}" target="_blank" rel="noopener">{{ __('messages.cleaning.open') }}</a></div><form method="POST" action="{{ route('admin.cleaning.shares.revoke', $share) }}" data-confirm-message="{{ __('messages.cleaning.revoke_confirmation') }}">@csrf @method('DELETE')<button class="btn btn-danger" type="submit">{{ __('messages.cleaning.revoke') }}</button></form></div>
     @endforeach
 </section>
 @endif

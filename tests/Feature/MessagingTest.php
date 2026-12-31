@@ -59,6 +59,7 @@ class MessagingTest extends TestCase
             ->assertSee('Afrik Guest')
             ->assertSee('Welcome-2027')
             ->assertSee('175,50 XOF / kWh')
+            ->assertSee('whatsapp-action', false)
             ->assertSee('22997001122?text=', false);
 
         $thread = MessageThread::query()
