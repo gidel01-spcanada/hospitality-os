@@ -96,6 +96,7 @@
                 <label for="status" style="display: block; font-size: var(--font-sm); font-weight: var(--font-semibold); margin-bottom: var(--space-2);">{{ __('messages.admin.status') }}</label>
                 <select name="status" id="status" class="input-md">
                     <option value="">{{ __('messages.admin.all_reservations') }}</option>
+                    <option value="unconfirmed" {{ request('status') === 'unconfirmed' ? 'selected' : '' }}>{{ __('messages.admin.status_unconfirmed') }}</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>{{ __('messages.admin.status_pending') }}</option>
                     <option value="pending_payment" {{ request('status') === 'pending_payment' ? 'selected' : '' }}>{{ __('messages.admin.status_pending_payment') }}</option>
                     <option value="pending_validation" {{ request('status') === 'pending_validation' ? 'selected' : '' }}>{{ __('messages.admin.status_pending_validation') }}</option>
@@ -207,6 +208,7 @@
                     <td data-label="{{ __('messages.admin.status') }}">
                         @php
                             $statusColors = [
+                                'unconfirmed' => 'warning',
                                 'pending' => 'warning',
                                 'pending_payment' => 'warning',
                                 'pending_validation' => 'warning',

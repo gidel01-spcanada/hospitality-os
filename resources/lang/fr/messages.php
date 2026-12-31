@@ -249,6 +249,7 @@ return [
         'admin.external_calendar_override_audit' => '[Dérogation calendrier externe] Conflit ignoré par :user le :date.',
         'admin.create_reservation_for_property' => 'Créer une réservation pour ce logement',
         'admin.cancel' => 'Annuler',
+        'admin.status_unconfirmed' => 'Non confirmée',
         'admin.status_pending' => 'En attente',
         'admin.status_pending_payment' => 'Paiement en attente',
         'admin.status_pending_validation' => 'Validation du paiement en attente',

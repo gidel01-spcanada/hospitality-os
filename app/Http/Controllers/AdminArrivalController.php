@@ -22,7 +22,7 @@ class AdminArrivalController extends Controller
 
         $query = Reservation::query()
             ->with(['property', 'guest', 'arrivedBy', 'departedBy'])
-            ->whereIn('status', ['confirmed', 'checked_in', 'completed'])
+            ->whereIn('status', ['unconfirmed', 'confirmed', 'checked_in', 'completed'])
             ->when(! $user->isPlatformAdmin(), fn ($query) => $query->whereHas(
                 'property.establishment',
                 fn ($establishments) => $establishments->where('tenant_id', $tenantId),

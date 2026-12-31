@@ -117,7 +117,7 @@ class AuthController extends Controller
             $periodFilter = 'upcoming';
         }
 
-        $statuses = ['pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'];
+        $statuses = ['unconfirmed', 'pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'];
         $statusFilter = $request->validate([
             'status' => ['nullable', 'string'],
         ])['status'] ?? '';

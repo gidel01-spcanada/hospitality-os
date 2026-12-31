@@ -219,7 +219,7 @@ class AdminReservationController extends Controller
         };
         if (! $reservation->isImported()) {
             $changes['status'] = match ($action) {
-                'arrived' => $reservation->status === 'confirmed' ? 'checked_in' : $reservation->status,
+                'arrived' => in_array($reservation->status, ['unconfirmed', 'confirmed'], true) ? 'checked_in' : $reservation->status,
                 'departed' => $reservation->arrived_at ? 'completed' : $reservation->status,
                 'undo_departed' => $reservation->departed_at ? 'checked_in' : $reservation->status,
                 'undo_arrived' => $reservation->status === 'checked_in' ? 'confirmed' : $reservation->status,
@@ -442,7 +442,7 @@ class AdminReservationController extends Controller
         if (! $this->validateSubmittedProof($reservation, $attempt)) {
             return redirect()->route('admin.reservations.show', $reservation)->with('status', __('messages.receipts.no_paid_attempt'));
         }
-        if (in_array($reservation->status, ['pending', 'pending_payment', 'pending_validation', 'payment_failed'], true)) {
+        if (in_array($reservation->status, ['unconfirmed', 'pending', 'pending_payment', 'pending_validation', 'payment_failed'], true)) {
             $reservation->update(['status' => 'confirmed']);
             $emailService->queueStatusUpdate($reservation, 'confirmed');
         }
@@ -618,7 +618,7 @@ class AdminReservationController extends Controller
         $this->ownedReservation($reservation);
 
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:pending,pending_payment,pending_validation,payment_failed,confirmed,checked_in,completed,cancelled,no_show'],
+            'status' => ['required', 'string', 'in:unconfirmed,pending,pending_payment,pending_validation,payment_failed,confirmed,checked_in,completed,cancelled,no_show'],
             'notes' => ['nullable', 'string', 'max:500'],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'refund_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
@@ -734,7 +734,7 @@ class AdminReservationController extends Controller
         $attempt = $reservation->paymentAttempts()->whereIn('status', ['paid', 'completed'])->latest('id')->get()
             ->first(fn ($attempt) => ! data_get($attempt->payload, 'is_guarantee'));
         if (! $attempt && ($attempt = $this->validateSubmittedProof($reservation))
-            && in_array($reservation->status, ['pending', 'pending_payment', 'pending_validation', 'payment_failed'], true)) {
+            && in_array($reservation->status, ['unconfirmed', 'pending', 'pending_payment', 'pending_validation', 'payment_failed'], true)) {
             $reservation->update(['status' => 'confirmed']);
             $emailService->queueStatusUpdate($reservation, 'confirmed');
         }

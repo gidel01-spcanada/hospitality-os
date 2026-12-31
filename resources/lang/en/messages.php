@@ -248,6 +248,7 @@ return [
         'admin.external_calendar_override_audit' => '[External calendar override] Conflict ignored by :user on :date.',
         'admin.create_reservation_for_property' => 'Create reservation for this property',
         'admin.cancel' => 'Cancel',
+        'admin.status_unconfirmed' => 'Unconfirmed',
         'admin.status_pending' => 'Pending',
         'admin.status_pending_payment' => 'Pending payment',
         'admin.status_pending_validation' => 'Pending payment validation',

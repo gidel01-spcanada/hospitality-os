@@ -170,6 +170,31 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee(__('messages.imports.occupancy_vacant'));
     }
 
+    public function test_arrivals_page_shows_unconfirmed_status_and_concierge_can_check_in(): void
+    {
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'UNCONFIRMED-ARRIVAL',
+            'status' => 'unconfirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'unconfirmed-arrival@example.test',
+            'total_amount' => 50000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.arrivals.index'))
+            ->assertOk()
+            ->assertSee('unconfirmed-arrival@example.test')
+            ->assertSee(__('messages.admin.status_unconfirmed'));
+
+        $this->patch(route('admin.reservations.arrival.update', $reservation), ['action' => 'arrived'])
+            ->assertRedirect();
+        $this->assertSame('checked_in', $reservation->fresh()->status);
+    }
+
     public function test_global_search_finds_reservations_by_guest_name_email_or_formatted_phone(): void
     {
         $guest = \App\Models\ReservationGuest::query()->create([

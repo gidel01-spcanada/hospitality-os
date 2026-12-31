@@ -7,9 +7,9 @@
     $money = fn ($amount, $currency = null) => \App\Support\ReservationSummary::money($amount, $currency ?? $summary['currency'], $locale);
     $date = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->locale($locale)->translatedFormat('d M Y') : '—';
     $dateTime = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->locale($locale)->translatedFormat('d M Y · H:i') : '—';
-    $statusTones = ['pending' => 'warning', 'pending_payment' => 'warning', 'pending_validation' => 'info', 'payment_failed' => 'error', 'confirmed' => 'success', 'checked_in' => 'success', 'completed' => 'neutral', 'cancelled' => 'error', 'no_show' => 'error'];
+    $statusTones = ['unconfirmed' => 'warning', 'pending' => 'warning', 'pending_payment' => 'warning', 'pending_validation' => 'info', 'payment_failed' => 'error', 'confirmed' => 'success', 'checked_in' => 'success', 'completed' => 'neutral', 'cancelled' => 'error', 'no_show' => 'error'];
     $paymentTones = ['paid' => 'success', 'confirmed' => 'success', 'partial' => 'warning', 'pending' => 'warning', 'pending_validation' => 'info', 'failed' => 'error', 'cancelled' => 'neutral', 'not_required' => 'neutral', 'unreconciled' => 'info'];
-    $statuses = ['pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'];
+    $statuses = ['unconfirmed', 'pending', 'pending_payment', 'pending_validation', 'payment_failed', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'];
     $establishment = $reservation->property?->establishment;
     $authUser = auth()->user();
     $canOpenEstablishment = $establishment && $authUser->isEstablishmentManager() && $authUser->managesEstablishment($establishment->id);

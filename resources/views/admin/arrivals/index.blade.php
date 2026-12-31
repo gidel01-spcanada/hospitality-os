@@ -131,6 +131,7 @@
                                 <th>{{ __('messages.admin.property') }}</th>
                                 <th>{{ __('messages.imports.stay') }}</th>
                                 <th>{{ __('messages.imports.price') }}</th>
+                                <th>{{ __('messages.admin.status') }}</th>
                                 <th>{{ __('messages.imports.presence') }}</th>
                                 <th>{{ __('messages.admin.actions') }}</th>
                             </tr>
@@ -146,6 +147,7 @@
                                     <td data-label="{{ __('messages.admin.property') }}">{{ $reservation->property?->name }}</td>
                                     <td data-label="{{ __('messages.imports.stay') }}">{{ $reservation->check_in->translatedFormat('d M') }} → {{ $reservation->check_out->translatedFormat('d M Y') }}<div>{{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</div></td>
                                     <td data-label="{{ __('messages.imports.price') }}">@include('admin.reservations.partials.price')</td>
+                                    <td data-label="{{ __('messages.admin.status') }}"><x-badge variant="{{ $reservation->status === 'confirmed' || $reservation->status === 'checked_in' ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge></td>
                                     <td data-label="{{ __('messages.imports.presence') }}">
                                         @include('admin.reservations.partials.arrival-actions')
                                      </td>

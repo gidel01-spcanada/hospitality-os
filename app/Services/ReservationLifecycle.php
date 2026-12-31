@@ -9,15 +9,16 @@ use Illuminate\Validation\ValidationException;
 class ReservationLifecycle
 {
     private const TRANSITIONS = [
+        'unconfirmed' => ['pending_payment', 'confirmed', 'checked_in', 'cancelled', 'no_show'],
         'pending' => ['pending_payment', 'pending_validation', 'confirmed', 'cancelled'],
-        'pending_payment' => ['pending_validation', 'confirmed', 'cancelled'],
-        'pending_validation' => ['pending_payment', 'confirmed', 'cancelled'],
+        'pending_payment' => ['pending_validation', 'unconfirmed', 'confirmed', 'cancelled'],
+        'pending_validation' => ['pending_payment', 'unconfirmed', 'confirmed', 'cancelled'],
         'payment_failed' => ['pending_payment', 'cancelled'],
         'confirmed' => ['checked_in', 'completed', 'cancelled', 'no_show'],
         'checked_in' => ['completed', 'cancelled'],
         'completed' => [],
-        'cancelled' => ['pending_payment', 'confirmed'],
-        'no_show' => ['checked_in', 'confirmed'],
+        'cancelled' => ['unconfirmed', 'pending_payment', 'confirmed'],
+        'no_show' => ['unconfirmed', 'checked_in', 'confirmed'],
     ];
 
     public function assertTransition(Reservation $reservation, string $nextStatus, AvailabilityService $availability): void
