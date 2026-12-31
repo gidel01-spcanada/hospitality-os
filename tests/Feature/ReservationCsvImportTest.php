@@ -102,6 +102,9 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee('booking-reservations-table', false)
             ->assertSee('data-label=', false);
         $this->get(route('admin.bookings.index', ['view' => 'calendar']))->assertOk();
+        $this->get(route('admin.bookings.index', ['view' => 'calendar', 'month' => $reservation->check_in->format('Y-m')]))
+            ->assertOk()
+            ->assertSee('reservation-calendar-item color-' . ($reservation->id % 8), false);
         $this->get(route('admin.arrivals.index'))->assertOk()
             ->assertSee('arrival-table', false)
             ->assertSee('data-label=', false)
@@ -116,7 +119,7 @@ class ReservationCsvImportTest extends TestCase
             'month' => $reservation->check_in->format('Y-m'),
             'status' => 'cancelled',
         ]))->assertOk()
-            ->assertSee('reservation-calendar-item is-cancelled', false);
+            ->assertSee('reservation-calendar-item color-' . ($reservation->id % 8) . ' is-cancelled', false);
 
         $reservation->update(['status' => 'no_show']);
         $this->get(route('admin.bookings.index'))->assertOk()->assertDontSee('Test Guest One');
@@ -126,7 +129,7 @@ class ReservationCsvImportTest extends TestCase
             'month' => $reservation->check_in->format('Y-m'),
             'status' => 'no_show',
         ]))->assertOk()
-            ->assertSee('reservation-calendar-item is-no-show', false);
+            ->assertSee('reservation-calendar-item color-' . ($reservation->id % 8) . ' is-no-show', false);
     }
 
     public function test_concierge_can_see_which_apartments_are_occupied_on_a_date(): void

@@ -17,6 +17,15 @@
     color: #7a271a;
 }
 
+.reservation-calendar-item.color-0 { border-left-color: #0f5b4c; background: #e7f5f0; color: #123d36; }
+.reservation-calendar-item.color-1 { border-left-color: #1769aa; background: #eaf3fb; color: #123b5d; }
+.reservation-calendar-item.color-2 { border-left-color: #7a3e9d; background: #f3eafa; color: #4c2863; }
+.reservation-calendar-item.color-3 { border-left-color: #b54708; background: #fff1e7; color: #713b12; }
+.reservation-calendar-item.color-4 { border-left-color: #b4236b; background: #fce7f2; color: #6f1946; }
+.reservation-calendar-item.color-5 { border-left-color: #527a15; background: #edf7df; color: #344f0b; }
+.reservation-calendar-item.color-6 { border-left-color: #087e8b; background: #e6f5f7; color: #07545d; }
+.reservation-calendar-item.color-7 { border-left-color: #8a5b00; background: #fff7dc; color: #684500; }
+
 @media (max-width: 767px) {
     .booking-page-header-content { flex-direction: column; }
     .booking-page-header-actions { width: 100%; justify-content: stretch; }
@@ -159,7 +168,7 @@
                         <time datetime="{{ $day->toDateString() }}">{{ $day->day }}</time>
                         @foreach ($calendarReservations as $booking)
                             @if ($booking->check_in->lte($day) && $booking->check_out->gt($day))
-                                <a class="reservation-calendar-item {{ $booking->status === 'cancelled' ? 'is-cancelled' : ($booking->status === 'no_show' ? 'is-no-show' : '') }}" href="{{ route('admin.reservations.show', $booking) }}">
+                                <a class="reservation-calendar-item color-{{ $booking->id % 8 }} {{ $booking->status === 'cancelled' ? 'is-cancelled' : ($booking->status === 'no_show' ? 'is-no-show' : '') }}" href="{{ route('admin.reservations.show', $booking) }}">
                                     <strong>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.imports.anonymous_guest') }}</strong>
                                     <span>{{ $booking->property?->name }}</span>
                                     @if ($booking->isImported())<span>{{ __('messages.imports.source_' . $booking->source) }}</span>@endif
