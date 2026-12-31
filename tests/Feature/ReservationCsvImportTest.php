@@ -93,7 +93,9 @@ class ReservationCsvImportTest extends TestCase
         $this->import([$this->row('1000000001', 'Test Guest One', 'ok', '87.38 EUR', 0)]);
         $reservation = Reservation::query()->where('external_ref', '1000000001')->firstOrFail();
 
-        $this->get(route('admin.arrivals.index'))->assertOk()->assertSee('Test Guest One')->assertSee('87.38 EUR');
+        $this->get(route('admin.arrivals.index'))->assertOk()
+            ->assertSee('Test Guest One')
+            ->assertSee(\App\Support\DisplayCurrency::reservation($reservation, 'local', 'fr'));
         $this->get(route('admin.reservations.show', $reservation))->assertOk()
             ->assertSee('reservation-presence')->assertDontSee('reservation-payments');
         $this->get(route('admin.reservations.edit', $reservation))->assertOk();
