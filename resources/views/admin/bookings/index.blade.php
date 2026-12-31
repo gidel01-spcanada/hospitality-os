@@ -171,7 +171,6 @@
                                 <a class="reservation-calendar-item color-{{ $booking->id % 8 }} {{ $booking->status === 'cancelled' ? 'is-cancelled' : ($booking->status === 'no_show' ? 'is-no-show' : '') }}" href="{{ route('admin.reservations.show', $booking) }}">
                                     <strong>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.imports.anonymous_guest') }}</strong>
                                     <span>{{ $booking->property?->name }}</span>
-                                    @if ($booking->isImported())<span>{{ __('messages.imports.source_' . $booking->source) }}</span>@endif
                                 </a>
                             @endif
                         @endforeach
