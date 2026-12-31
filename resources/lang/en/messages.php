@@ -647,6 +647,7 @@ return [
         'admin.remove_host' => 'Remove',
     'dashboard.title' => 'My account',
     'messages.title' => 'Messages',
+    'admin.messages_title' => 'Messages',
     'handover.arrival_capture' => 'Capture arrival evidence',
     'handover.departure_capture' => 'Capture departure evidence',
     'handover.meter_reading' => 'Electricity meter reading',

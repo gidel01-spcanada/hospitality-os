@@ -43,6 +43,7 @@ class AdminReservationDetailTest extends TestCase
             ->assertOk()
             ->assertSee($reservation->reservation_ref)
             ->assertSee('id="reservation-finance"', false)
+            ->assertSee(__('messages.admin.messages_title'))
             ->assertDontSee('id="reservation-payments"', false)
             ->assertSee('data-rsv-total', false)
             ->assertSee('data-rsv-paid', false)

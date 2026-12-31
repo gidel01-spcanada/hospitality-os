@@ -648,6 +648,7 @@ return [
         'admin.remove_host' => 'Retirer',
     'dashboard.title' => 'Mon compte',
     'messages.title' => 'Messages',
+    'admin.messages_title' => 'Messagerie',
     'handover.arrival_capture' => 'Capturer les preuves à l’arrivée',
     'handover.departure_capture' => 'Capturer les preuves au départ',
     'handover.meter_reading' => 'Relevé du compteur électrique',
