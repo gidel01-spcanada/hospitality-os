@@ -102,6 +102,7 @@
                         <td>
                             @if ($occupyingReservation)
                                 {{ $occupyingReservation->check_in->translatedFormat('d M') }} → {{ $occupyingReservation->check_out->translatedFormat('d M Y') }}
+                                <div class="occupancy-guest">{{ __('messages.admin.travelers_summary', ['adults' => $occupyingReservation->adults, 'children' => $occupyingReservation->children, 'infants' => $occupyingReservation->infants]) }}</div>
                             @else
                                 —
                             @endif

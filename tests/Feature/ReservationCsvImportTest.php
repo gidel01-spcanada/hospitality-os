@@ -166,6 +166,7 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee($otherProperty->name)
             ->assertSee('OCCUPANCY-CONFIRMED')
             ->assertDontSee('OCCUPANCY-CANCELLED')
+            ->assertSee(__('messages.admin.travelers_summary', ['adults' => 1, 'children' => 0, 'infants' => 0]))
             ->assertSee(__('messages.imports.occupancy_occupied'))
             ->assertSee(__('messages.imports.occupancy_vacant'));
     }
