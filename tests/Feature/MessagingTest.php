@@ -57,7 +57,9 @@ class MessagingTest extends TestCase
             ->get(route('admin.reservations.show', $reservation))
             ->assertOk()
             ->assertSee('Afrik Guest')
-            ->assertSee('Welcome-2027')
+            ->assertSee('data-secret="Welcome-2027"', false)
+            ->assertSee(__('messages.admin.wifi_show_password'))
+            ->assertDontSee('<code id="reservation-wifi-password" data-secret="Welcome-2027">Welcome-2027</code>', false)
             ->assertSee('175,50 XOF / kWh')
             ->assertSee('whatsapp-action', false)
             ->assertSee('22997001122?text=', false);

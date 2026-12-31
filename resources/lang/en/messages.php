@@ -501,6 +501,8 @@ return [
         'admin.wifi_configuration' => 'Wi-Fi configuration',
         'admin.wifi_ssid' => 'Network name (SSID)',
         'admin.wifi_password' => 'Wi-Fi password',
+        'admin.wifi_show_password' => 'Show Wi-Fi password',
+        'admin.wifi_hide_password' => 'Hide Wi-Fi password',
         'admin.wifi_notes' => 'Connection notes',
         'admin.wifi_private_help' => 'Private information shown only to authorized staff and customers contacted for this reservation.',
         'admin.wifi_copy' => 'Copy Wi-Fi details',

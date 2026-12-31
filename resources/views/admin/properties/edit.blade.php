@@ -48,7 +48,13 @@
                         </div>
                         <div class="admin-form-grid">
                             <label><span>{{ __('messages.admin.wifi_ssid') }}</span><input name="wifi_ssid" value="{{ old('wifi_ssid', $property->wifi_ssid) }}" maxlength="255" autocomplete="off"></label>
-                            <label><span>{{ __('messages.admin.wifi_password') }}</span><input type="password" name="wifi_password" value="{{ old('wifi_password', $property->wifi_password) }}" maxlength="500" autocomplete="new-password"></label>
+                            <label>
+                                <span>{{ __('messages.admin.wifi_password') }}</span>
+                                <span class="password-reveal-field">
+                                    <input id="wifi-password-edit" type="password" name="wifi_password" value="{{ old('wifi_password', $property->wifi_password) }}" maxlength="500" autocomplete="new-password">
+                                    <button type="button" class="btn btn-ghost btn-small" data-password-reveal="wifi-password-edit" data-show-label="{{ __('messages.admin.wifi_show_password') }}" data-hide-label="{{ __('messages.admin.wifi_hide_password') }}" aria-controls="wifi-password-edit" aria-pressed="false">{{ __('messages.admin.wifi_show_password') }}</button>
+                                </span>
+                            </label>
                             <label class="full-width"><span>{{ __('messages.admin.wifi_notes') }}</span><textarea name="wifi_notes" rows="2" maxlength="2000">{{ old('wifi_notes', $property->wifi_notes) }}</textarea></label>
                         </div>
                         <p class="form-help">{{ __('messages.admin.wifi_private_help') }}</p>

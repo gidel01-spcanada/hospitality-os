@@ -335,7 +335,15 @@
                     <h2 class="rsv-card-title">{{ __('messages.admin.wifi_configuration') }}</h2>
                     <dl class="rsv-dl">
                         <div><dt>{{ __('messages.admin.wifi_ssid') }}</dt><dd><strong>{{ $reservation->property->wifi_ssid ?: '—' }}</strong></dd></div>
-                        <div><dt>{{ __('messages.admin.wifi_password') }}</dt><dd><code>{{ $reservation->property->wifi_password ?: '—' }}</code></dd></div>
+                        <div>
+                            <dt>{{ __('messages.admin.wifi_password') }}</dt>
+                            <dd>
+                                <code id="reservation-wifi-password" data-secret="{{ $reservation->property->wifi_password ?: '' }}">••••••••</code>
+                                @if ($reservation->property->wifi_password)
+                                    <button type="button" class="btn btn-ghost btn-small" data-secret-reveal="reservation-wifi-password" data-show-label="{{ __('messages.admin.wifi_show_password') }}" data-hide-label="{{ __('messages.admin.wifi_hide_password') }}" aria-controls="reservation-wifi-password" aria-pressed="false">{{ __('messages.admin.wifi_show_password') }}</button>
+                                @endif
+                            </dd>
+                        </div>
                         @if ($reservation->property->wifi_notes)<div class="rsv-dl-full"><dt>{{ __('messages.admin.wifi_notes') }}</dt><dd>{{ $reservation->property->wifi_notes }}</dd></div>@endif
                     </dl>
                     <div class="rsv-link-list">

@@ -62,7 +62,13 @@
 
         <x-form-group title="{{ __('messages.admin.wifi_configuration') }}" description="{{ __('messages.admin.wifi_private_help') }}">
             <x-input name="wifi_ssid" label="{{ __('messages.admin.wifi_ssid') }}" value="{{ old('wifi_ssid') }}" />
-            <x-input name="wifi_password" label="{{ __('messages.admin.wifi_password') }}" type="password" value="{{ old('wifi_password') }}" />
+            <div>
+                <label for="wifi-password-create">{{ __('messages.admin.wifi_password') }}</label>
+                <span class="password-reveal-field">
+                    <input id="wifi-password-create" name="wifi_password" type="password" value="{{ old('wifi_password') }}" maxlength="500" autocomplete="new-password">
+                    <button type="button" class="btn btn-ghost btn-small" data-password-reveal="wifi-password-create" data-show-label="{{ __('messages.admin.wifi_show_password') }}" data-hide-label="{{ __('messages.admin.wifi_hide_password') }}" aria-controls="wifi-password-create" aria-pressed="false">{{ __('messages.admin.wifi_show_password') }}</button>
+                </span>
+            </div>
             <div class="full-width">
                 <label for="wifi_notes">{{ __('messages.admin.wifi_notes') }}</label>
                 <textarea id="wifi_notes" name="wifi_notes" rows="2" maxlength="2000">{{ old('wifi_notes') }}</textarea>

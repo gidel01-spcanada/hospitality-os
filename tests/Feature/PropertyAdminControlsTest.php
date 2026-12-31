@@ -118,6 +118,11 @@ class PropertyAdminControlsTest extends TestCase
         $this->assertNotSame('GuestWifi-401!', $property->fresh()->getRawOriginal('wifi_password'));
         $this->assertArrayNotHasKey('wifi_password', $property->fresh()->toArray());
         $this->assertSame($amenityIds, $property->fresh()->amenities()->pluck('amenities.id')->sort()->values()->all());
+        $this->actingAs($admin)
+            ->get(route('admin.properties.edit', $property))
+            ->assertOk()
+            ->assertSee('data-password-reveal="wifi-password-edit"', false)
+            ->assertSee(__('messages.admin.wifi_show_password'));
 
         $this->actingAs($admin)
             ->post('/admin/properties/' . $property->id . '/features', [

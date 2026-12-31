@@ -3,6 +3,28 @@ import './bootstrap';
 const analyticsConfig = window.__ANALYTICS_CONFIG__ || null;
 let analyticsReady = false;
 
+document.querySelectorAll('[data-password-reveal]').forEach((button) => {
+	button.addEventListener('click', () => {
+		const input = document.getElementById(button.dataset.passwordReveal);
+		if (!(input instanceof HTMLInputElement)) return;
+		const revealed = input.type === 'password';
+		input.type = revealed ? 'text' : 'password';
+		button.textContent = revealed ? button.dataset.hideLabel : button.dataset.showLabel;
+		button.setAttribute('aria-pressed', String(revealed));
+	});
+});
+
+document.querySelectorAll('[data-secret-reveal]').forEach((button) => {
+	button.addEventListener('click', () => {
+		const secret = document.getElementById(button.dataset.secretReveal);
+		if (!secret) return;
+		const revealed = button.getAttribute('aria-pressed') !== 'true';
+		secret.textContent = revealed ? (secret.dataset.secret ?? '') : '••••••••';
+		button.textContent = revealed ? button.dataset.hideLabel : button.dataset.showLabel;
+		button.setAttribute('aria-pressed', String(revealed));
+	});
+});
+
 const loadAnalytics = () => {
 	if (analyticsReady || !analyticsConfig) return;
 	analyticsReady = true;
