@@ -161,6 +161,9 @@
                     <span>
                         <strong>{{ $arrival->guest?->full_name ?: ($arrival->email ?: __('messages.imports.anonymous_guest')) }}</strong>
                         <small>{{ $arrival->property?->name }}</small>
+                        <x-badge variant="{{ in_array($arrival->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">
+                            {{ __('messages.admin.status_' . $arrival->status) }}
+                        </x-badge>
                     </span>
                     <time datetime="{{ $arrival->check_in->toDateString() }}">{{ $arrival->check_in->translatedFormat('d M Y') }}</time>
                 </div>

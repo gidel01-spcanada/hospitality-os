@@ -286,6 +286,7 @@ class AuthAndAdminFlowTest extends TestCase
         $this->actingAs($concierge)
             ->get(route('admin.dashboard'))
             ->assertOk()
+            ->assertSee(__('messages.admin.status_confirmed'))
             ->assertSee(route('admin.reservations.index'), false)
             ->assertSee(route('admin.arrivals.index'), false)
             ->assertSee(route('admin.messages.index'), false)
@@ -298,6 +299,30 @@ class AuthAndAdminFlowTest extends TestCase
         $this->actingAs($concierge)
             ->get(route('admin.reservations.show', $reservation))
             ->assertOk();
+    }
+
+    public function test_concierge_dashboard_shows_unconfirmed_arrival_status(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = \App\Models\Property::query()->firstOrFail();
+        \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'DASHBOARD-UNCONFIRMED',
+            'status' => 'unconfirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(3),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'dashboard-unconfirmed@example.test',
+            'total_amount' => 50000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('dashboard-unconfirmed@example.test')
+            ->assertSee(__('messages.admin.status_unconfirmed'));
     }
 
     public function test_admin_can_create_a_concierge_user(): void
