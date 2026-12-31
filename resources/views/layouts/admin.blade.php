@@ -42,6 +42,7 @@
             </div>
 
             <div class="admin-topbar-right">
+                @include('partials.global-reservation-search', ['searchId' => 'admin'])
                 <!-- Public site -->
                 <a class="btn btn-ghost" href="{{ route('home') }}" target="_blank" rel="noopener" aria-label="{{ __('messages.admin.view_site') }}" title="{{ __('messages.admin.view_site') }}">
                     <x-admin-icon name="globe" class="icon icon-md" />
@@ -114,12 +115,14 @@
                         </a>
                     </div>
 
-                    <div class="admin-nav-item">
-                        <a href="{{ route('admin.imports.index') }}" class="admin-nav-link {{ request()->routeIs('admin.imports.*') ? 'is-active' : '' }}">
-                            <x-admin-icon name="reservations" />
-                            <span>{{ __('messages.imports.title') }}</span>
-                        </a>
-                    </div>
+                    @if (auth()->user()->isEstablishmentManager())
+                        <div class="admin-nav-item">
+                            <a href="{{ route('admin.imports.index') }}" class="admin-nav-link {{ request()->routeIs('admin.imports.*') ? 'is-active' : '' }}">
+                                <x-admin-icon name="reservations" />
+                                <span>{{ __('messages.imports.title') }}</span>
+                            </a>
+                        </div>
+                    @endif
 
                     <div class="admin-nav-item">
                         <a href="{{ route('admin.cleaning.index') }}" class="admin-nav-link {{ request()->routeIs('admin.cleaning.*') ? 'is-active' : '' }}">

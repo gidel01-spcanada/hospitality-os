@@ -40,8 +40,9 @@ class CleaningScheduleController extends Controller
         abort_unless($status === null || in_array($status, ['scheduled', 'in_progress', 'completed', 'cancelled'], true), 422);
         $visits = $this->visitQuery($properties, $from, $to, $propertyId, $assignee, $status)->get();
         $user = auth()->user();
+        $tenantId = app(CurrentTenant::class)->id();
         $shares = CleaningScheduleShare::query()
-            ->when(! $user->isPlatformAdmin(), fn ($query) => $query->where('tenant_id', $user->tenant_id))
+            ->when(! $user->isPlatformAdmin(), fn ($query) => $query->where('tenant_id', $tenantId))
             ->when(auth()->user()->isHost(), fn ($query) => $query->where('created_by', auth()->id()))
             ->latest()->limit(10)->get();
 
@@ -226,7 +227,7 @@ class CleaningScheduleController extends Controller
     public function revoke(CleaningScheduleShare $share): RedirectResponse
     {
         $user = auth()->user();
-        abort_unless($user->isPlatformAdmin() || $share->tenant_id === $user->tenant_id, 404);
+        abort_unless($user->isPlatformAdmin() || $share->tenant_id === app(CurrentTenant::class)->id(), 404);
         abort_if($user->isHost() && $share->created_by !== auth()->id(), 403);
         $share->delete();
 
@@ -295,11 +296,12 @@ class CleaningScheduleController extends Controller
     private function manageableProperties(): Collection
     {
         $user = auth()->user();
+        $tenantId = app(CurrentTenant::class)->id();
 
         return Property::query()
             ->when(! $user->isPlatformAdmin(), fn ($query) => $query->whereHas(
                 'establishment',
-                fn ($establishments) => $establishments->where('tenant_id', $user->tenant_id),
+                fn ($establishments) => $establishments->where('tenant_id', $tenantId),
             ))
             ->when($user->isHost(), fn ($query) => $query->whereIn('establishment_id', $user->establishments()->pluck('establishments.id')))
             ->with('establishment')->orderBy('name')->get();
@@ -387,6 +389,7 @@ class CleaningScheduleController extends Controller
         $normalizedAssignee = mb_strtolower(trim($assignee));
 
         $user = auth()->user();
+        $tenantId = app(CurrentTenant::class)->id();
 
         return CleaningVisit::query()
             ->where('status', '!=', 'cancelled')
@@ -394,7 +397,7 @@ class CleaningScheduleController extends Controller
             ->whereBetween('scheduled_at', [$start->copy()->subDay(), $end])
             ->when(! $user?->isPlatformAdmin(), fn ($query) => $query->whereHas(
                 'property.establishment',
-                fn ($establishments) => $establishments->where('tenant_id', $user?->tenant_id),
+                fn ($establishments) => $establishments->where('tenant_id', $tenantId),
             ))
             ->get()
             ->filter(function (CleaningVisit $visit) use ($normalizedAssignee, $start, $end): bool {

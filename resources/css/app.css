@@ -871,6 +871,46 @@ button, input, select {
     gap: 1.25rem;
 }
 
+.global-reservation-search {
+    display: flex;
+    align-items: stretch;
+    width: min(22rem, 30vw);
+    min-width: 13rem;
+    border: 1px solid rgba(15, 91, 76, 0.2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.92);
+    overflow: hidden;
+}
+
+.global-reservation-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    border: 0;
+    padding: 0.65rem 0.75rem;
+    background: transparent;
+    color: var(--afrik-text);
+}
+
+.global-reservation-search input:focus {
+    outline: 0;
+}
+
+.global-reservation-search:focus-within {
+    outline: 3px solid rgba(15, 91, 76, 0.18);
+    outline-offset: 2px;
+}
+
+.global-reservation-search .btn {
+    flex: 0 0 42px;
+    width: 42px;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid rgba(15, 91, 76, 0.15);
+    border-radius: 0;
+}
+
 .portal-public-link,
 .portal-user-menu summary {
     color: var(--afrik-emerald-strong);
@@ -1736,6 +1776,24 @@ body.has-account-portal :focus-visible {
 
     .portal-topbar-actions .portal-public-link {
         display: none;
+    }
+
+    .portal-topbar-inner {
+        flex-wrap: wrap;
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    .portal-topbar-actions {
+        flex: 1;
+        order: 3;
+        width: 100%;
+    }
+
+    .portal-topbar-actions .global-reservation-search {
+        flex: 1;
+        width: auto;
+        min-width: 9rem;
     }
 
     .portal-user-menu summary {
@@ -5424,6 +5482,42 @@ main #home-location {
 }
 
 .message-form select,
+.handover-action-form {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+    min-width: min(100%, 22rem);
+}
+
+.handover-capture {
+    padding: 0.75rem;
+    border: 1px solid var(--afrik-line);
+    border-radius: 10px;
+    background: var(--afrik-surface-soft);
+}
+
+.handover-capture summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.handover-capture[open] {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.handover-capture label {
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.handover-capture input,
+.handover-capture select {
+    width: 100%;
+    min-height: 40px;
+}
+
 .message-form textarea {
     width: 100%;
     min-width: 0;

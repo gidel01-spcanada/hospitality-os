@@ -30,6 +30,9 @@ class Property extends Model
         'area',
         'area_unit',
         'floor',
+        'wifi_ssid',
+        'wifi_password',
+        'wifi_notes',
         'address',
         'city',
         'country',
@@ -53,7 +56,26 @@ class Property extends Model
         'area' => 'decimal:2',
         'floor' => 'integer',
         'video_urls' => 'array',
+        'wifi_password' => 'encrypted',
     ];
+
+    protected $hidden = [
+        'wifi_password',
+    ];
+
+    public function wifiShareMessage(?string $locale = null): ?string
+    {
+        if (! filled($this->wifi_ssid) && ! filled($this->wifi_password) && ! filled($this->wifi_notes)) {
+            return null;
+        }
+
+        return __('messages.admin.wifi_share_message', [
+            'property' => $this->name,
+            'ssid' => filled($this->wifi_ssid) ? $this->wifi_ssid : __('messages.common.not_available', [], $locale),
+            'password' => filled($this->wifi_password) ? $this->wifi_password : __('messages.common.not_available', [], $locale),
+            'notes' => filled($this->wifi_notes) ? PHP_EOL . $this->wifi_notes : '',
+        ], $locale);
+    }
 
     protected static function booted(): void
     {

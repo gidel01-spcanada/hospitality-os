@@ -15,6 +15,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xls;
 use Tests\TestCase;
@@ -126,6 +127,238 @@ class ReservationCsvImportTest extends TestCase
             'status' => 'no_show',
         ]))->assertOk()
             ->assertSee('reservation-calendar-item is-no-show', false);
+    }
+
+    public function test_concierge_can_see_which_apartments_are_occupied_on_a_date(): void
+    {
+        $otherProperty = Property::query()
+            ->where('establishment_id', $this->property->establishment_id)
+            ->whereKeyNot($this->property->id)
+            ->firstOrFail();
+        Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'OCCUPANCY-CONFIRMED',
+            'status' => 'confirmed',
+            'check_in' => '2035-06-10',
+            'check_out' => '2035-06-13',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'occupancy@example.test',
+            'total_amount' => 100000,
+        ]);
+        Reservation::query()->create([
+            'property_id' => $otherProperty->id,
+            'reservation_ref' => 'OCCUPANCY-CANCELLED',
+            'status' => 'cancelled',
+            'check_in' => '2035-06-10',
+            'check_out' => '2035-06-13',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'cancelled@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.arrivals.index', ['date' => '2035-06-11']))
+            ->assertOk()
+            ->assertSee(__('messages.imports.occupancy_title'))
+            ->assertSee($this->property->name)
+            ->assertSee($otherProperty->name)
+            ->assertSee('OCCUPANCY-CONFIRMED')
+            ->assertDontSee('OCCUPANCY-CANCELLED')
+            ->assertSee(__('messages.imports.occupancy_occupied'))
+            ->assertSee(__('messages.imports.occupancy_vacant'));
+    }
+
+    public function test_global_search_finds_reservations_by_guest_name_email_or_formatted_phone(): void
+    {
+        $guest = \App\Models\ReservationGuest::query()->create([
+            'full_name' => 'Amina Global Search',
+            'email' => 'amina.search@example.test',
+            'phone' => '+229 97 00 11 22',
+        ]);
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'guest_id' => $guest->id,
+            'reservation_ref' => 'GLOBAL-SEARCH-1',
+            'status' => 'confirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(3),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => $guest->email,
+            'total_amount' => 100000,
+        ]);
+
+        foreach (['Amina Global', 'amina.search@example.test', '22997001122'] as $term) {
+            $this->actingAs($this->concierge)
+                ->get(route('admin.reservations.index', ['search' => $term]))
+                ->assertOk()
+                ->assertSee($reservation->reservation_ref)
+                ->assertSee('global-reservation-search', false)
+                ->assertSee($guest->full_name);
+        }
+    }
+
+    public function test_host_global_search_does_not_reveal_unassigned_reservations(): void
+    {
+        $host = User::factory()->create([
+            'role' => 'host',
+            'is_admin' => false,
+            'tenant_id' => $this->property->establishment->tenant_id,
+        ]);
+        $host->establishments()->attach($this->property->establishment_id);
+        $unassignedProperty = Property::query()
+            ->where('establishment_id', '!=', $this->property->establishment_id)
+            ->first();
+        if (! $unassignedProperty) {
+            $unassignedEstablishment = $this->property->establishment->replicate(['id']);
+            $unassignedEstablishment->name = 'Hidden establishment';
+            $unassignedEstablishment->slug = 'hidden-establishment-' . uniqid();
+            $unassignedEstablishment->save();
+            $unassignedProperty = $this->property->replicate(['id']);
+            $unassignedProperty->establishment_id = $unassignedEstablishment->id;
+            $unassignedProperty->slug = 'hidden-property-' . uniqid();
+            $unassignedProperty->name = 'Hidden property';
+            $unassignedProperty->calendar_export_token = bin2hex(random_bytes(24));
+            $unassignedProperty->save();
+        }
+        $hidden = Reservation::query()->create([
+            'property_id' => $unassignedProperty->id,
+            'reservation_ref' => 'HIDDEN-GLOBAL-SEARCH',
+            'status' => 'confirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(3),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'hidden-global@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($host)
+            ->get(route('admin.reservations.index', ['search' => 'hidden-global@example.test']))
+            ->assertOk()
+            ->assertDontSee($hidden->reservation_ref);
+    }
+
+    public function test_concierge_captures_private_arrival_and_departure_evidence(): void
+    {
+        Storage::fake('local');
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'HANDOVER-EVIDENCE',
+            'status' => 'confirmed',
+            'check_in' => now()->toDateString(),
+            'check_out' => now()->addDays(2)->toDateString(),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'handover@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->patch(route('admin.reservations.arrival.update', $reservation), [
+                'action' => 'arrived',
+                'arrival_meter_reading' => '012345.6',
+                'arrival_meter_photo' => UploadedFile::fake()->image('arrival-meter.jpg'),
+                'customer_id_photos' => [UploadedFile::fake()->image('id-front.jpg'), UploadedFile::fake()->image('id-back.jpg')],
+                'signed_contract_photo' => UploadedFile::fake()->image('signed-contract.jpg'),
+                'arrival_payment_type' => 'deposit',
+                'arrival_payment_amount' => '25000',
+                'arrival_payment_photo' => UploadedFile::fake()->image('deposit.jpg'),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('reservation_handover_documents', [
+            'reservation_id' => $reservation->id,
+            'stage' => 'arrival',
+            'category' => 'meter',
+            'meter_reading' => '012345.6',
+        ]);
+        $this->assertSame(5, $reservation->handoverDocuments()->where('stage', 'arrival')->count());
+
+        $this->actingAs($this->concierge)
+            ->patch(route('admin.reservations.arrival.update', $reservation), [
+                'action' => 'departed',
+                'departure_meter_reading' => '012390.2',
+                'departure_meter_photo' => UploadedFile::fake()->image('departure-meter.jpg'),
+                'electricity_amount' => '7500',
+                'electricity_photo' => UploadedFile::fake()->image('electricity.jpg'),
+                'closing_balance_amount' => '5000',
+                'closing_balance_photo' => UploadedFile::fake()->image('closing-balance.jpg'),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('reservation_handover_documents', [
+            'reservation_id' => $reservation->id,
+            'stage' => 'departure',
+            'category' => 'electricity_payment',
+            'amount' => '7500.00',
+        ]);
+        $this->assertDatabaseHas('reservation_handover_documents', [
+            'reservation_id' => $reservation->id,
+            'stage' => 'departure',
+            'category' => 'closing_balance',
+            'amount' => '5000.00',
+        ]);
+        $this->assertSame('completed', $reservation->fresh()->status);
+
+        $this->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee(__('messages.handover.saved_records'))
+            ->assertSee('012345.6')
+            ->assertSee(__('messages.handover.category_signed_contract'));
+
+        $document = $reservation->handoverDocuments()->firstOrFail();
+        $this->actingAs($this->concierge)
+            ->get(route('admin.reservations.handover-document', [$reservation, $document]))
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $customer = User::factory()->create(['role' => 'customer', 'tenant_id' => null]);
+        $this->actingAs($customer)
+            ->get(route('admin.reservations.handover-document', [$reservation, $document]))
+            ->assertForbidden();
+    }
+
+    public function test_concierge_can_edit_welcome_guide_and_track_reservation_checklist(): void
+    {
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'WELCOME-GUIDE-1',
+            'status' => 'confirmed',
+            'check_in' => now()->toDateString(),
+            'check_out' => now()->addDays(2)->toDateString(),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'welcome-guide@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $page = $this->actingAs($this->concierge)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee(__('messages.welcome_guide.title'))
+            ->assertSee(__('messages.welcome_guide.card_1_title'));
+
+        $cards = $this->property->establishment->welcomeGuideCards('fr');
+        $cards[0]['title'] = 'Vérifier la réservation et les voyageurs';
+        $this->actingAs($this->concierge)
+            ->put(route('admin.reservations.welcome-guide.update', $reservation), ['guide_cards' => $cards])
+            ->assertRedirect();
+        $this->assertSame('Vérifier la réservation et les voyageurs', $this->property->establishment->fresh()->welcome_guide[0]['title']);
+
+        $this->actingAs($this->concierge)
+            ->patch(route('admin.reservations.welcome-checklist.update', $reservation), [
+                'card_id' => $cards[0]['id'],
+                'completed' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertArrayHasKey($cards[0]['id'], $reservation->fresh()->welcome_checklist);
+        $this->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee(__('messages.welcome_guide.mark_pending'));
     }
 
     public function test_completed_stay_without_guest_email_notifies_staff_once(): void

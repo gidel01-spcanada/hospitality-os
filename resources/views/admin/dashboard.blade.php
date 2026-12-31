@@ -10,6 +10,7 @@
 </div>
 
 <!-- Quick Stats Grid -->
+@unless ($user->isConcierge())
 <div class="admin-stats-grid">
     <x-card variant="elevated">
         <div class="stat-card">
@@ -81,6 +82,7 @@
         </div>
     </x-card>
 </div>
+@endunless
 
 <!-- Key Activities -->
 @if ($user->isAdmin())
@@ -178,6 +180,25 @@
 <div class="admin-dashboard-section">
     <h3 class="admin-dashboard-section-title">{{ __('messages.admin.quick_actions') }}</h3>
     <div class="admin-quick-actions">
+        @if ($user->isConcierge())
+            <x-card clickable href="{{ route('admin.reservations.index') }}">
+                <h4>{{ __('messages.admin.reservations') }}</h4>
+                <p>{{ __('messages.admin.open_reservations') }}</p>
+            </x-card>
+            <x-card clickable href="{{ route('admin.arrivals.index') }}">
+                <h4>{{ __('messages.imports.arrivals_title') }}</h4>
+                <p>{{ __('messages.imports.arrivals_description') }}</p>
+            </x-card>
+            <x-card clickable href="{{ route('admin.messages.index') }}">
+                <h4>{{ __('messages.messages.title') }}</h4>
+                <p>{{ __('messages.dashboard.staff_message') }}</p>
+            </x-card>
+            <x-card clickable href="{{ route('admin.cleaning.index') }}">
+                <h4>{{ __('messages.cleaning.title') }}</h4>
+                <p>{{ __('messages.cleaning.description') }}</p>
+            </x-card>
+        @endif
+
         @if ($user->canCreateReservations())
         <x-card clickable href="/admin/bookings/create">
             <div style="padding: var(--space-4); text-align: center;">

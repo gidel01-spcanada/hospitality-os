@@ -23,8 +23,41 @@
         ->isNotEmpty();
     $customerName = $summary['guest_name'] ?: __('messages.imports.anonymous_guest');
     $customerAccount = $reservation->user;
+    $wifiMessage = $reservation->property?->wifiShareMessage(app()->getLocale());
+    $electricityRate = $establishment?->electricity_kwh_rate;
+    $electricityMessage = $electricityRate !== null
+        ? __('messages.admin.electricity_share_message', [
+            'property' => $reservation->property->name,
+            'rate' => number_format((float) $electricityRate, 2, ',', ' '),
+            'currency' => $establishment->currency,
+            'notes' => filled($establishment->electricity_policy_note) ? PHP_EOL . $establishment->electricity_policy_note : '',
+        ])
+        : null;
+    $welcomeGuideCards = $establishment?->welcomeGuideCards(app()->getLocale()) ?? [];
+    $welcomeChecklist = (array) $reservation->welcome_checklist;
+    $welcomeCompleted = count(array_filter($welcomeGuideCards, fn ($card) => isset($welcomeChecklist[$card['id']])));
     $imported = $reservation->isImported();
 @endphp
+
+@push('styles')
+<style>
+.welcome-guide-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.welcome-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.welcome-guide-item { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.75rem; padding: 1rem; border: 1px solid var(--afrik-line); border-radius: 14px; background: var(--afrik-surface); }
+.welcome-guide-item.is-complete { background: #f0fdf4; border-color: #abefc6; }
+.welcome-guide-number { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 50%; background: var(--afrik-header-sage); color: var(--afrik-emerald-strong); font-weight: 800; }
+.welcome-guide-item h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+.welcome-guide-item p { margin: 0; color: var(--afrik-muted); font-size: 0.88rem; white-space: pre-line; }
+.welcome-guide-item form { grid-column: 2; }
+.welcome-guide-editor { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--afrik-line); }
+.welcome-guide-editor summary { cursor: pointer; font-weight: 700; }
+.welcome-guide-editor-card { margin: 0.8rem 0; padding: 0.9rem; border: 1px solid var(--afrik-line); border-radius: 10px; }
+.welcome-guide-editor-card label { margin-top: 0.45rem; }
+@media (max-width: 700px) {
+    .welcome-guide-heading, .welcome-guide-grid { grid-template-columns: 1fr; display: grid; }
+}
+</style>
+@endpush
 
 @section('content')
 <div class="rsv">
@@ -51,10 +84,10 @@
             @if ($customerThread)
                 <a href="{{ route('admin.messages.show', $customerThread) }}" class="btn btn-ghost">{{ __('messages.admin.message_customer') }}</a>
             @endif
-            @if (!empty($summary['establishment']['email']))
+            @if ($authUser->isEstablishmentManager() && !empty($summary['establishment']['email']))
                 <a href="mailto:{{ $summary['establishment']['email'] }}?subject={{ rawurlencode($reservation->reservation_ref) }}" class="btn btn-ghost">{{ __('messages.admin.rsv_contact_establishment') }}</a>
             @endif
-            @if ($reservation->canSendPaymentLink())
+            @if ($authUser->isEstablishmentManager() && $reservation->canSendPaymentLink())
                 <form action="{{ route('admin.reservations.payment-link.send', $reservation) }}" method="POST">
                     @csrf
                     <button type="submit" class="btn btn-ghost">{{ __('messages.admin.send_payment_link') }}</button>
@@ -81,7 +114,7 @@
             <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         </div>
     @endif
-    @if ($pendingValidation->isNotEmpty())
+    @if ($authUser->isEstablishmentManager() && $pendingValidation->isNotEmpty())
         <div class="rsv-alert rsv-alert-info" data-rsv-validation-alert>
             <span>{{ __('messages.admin.rsv_validation_alert', ['count' => $pendingValidation->count()]) }}</span>
             <a href="#reservation-payments" class="btn btn-small btn-primary">{{ __('messages.admin.rsv_review_payments') }}</a>
@@ -98,7 +131,7 @@
             <span class="rsv-kpi-label">{{ __('messages.admin.rsv_stay') }}</span>
             <strong class="rsv-kpi-value">{{ $date($summary['check_in']) }} → {{ $date($summary['check_out']) }}</strong>
             <span class="rsv-kpi-sub">{{ __('messages.admin.rsv_nights', ['count' => $summary['nights']]) }} · {{ __('messages.reservation.travelers_summary', ['adults' => $summary['adults'], 'children' => $summary['children'], 'infants' => $summary['infants']]) }}</span>
-            <span class="rsv-kpi-sub">{{ $summary['property']['name'] }}@if ($summary['establishment']) · {{ $summary['establishment']['name'] }}@endif</span>
+            <span class="rsv-kpi-sub">{{ $summary['property']['name'] }}@if ($summary['establishment'] && $authUser->isEstablishmentManager()) · {{ $summary['establishment']['name'] }}@endif</span>
         </div>
         @if ($imported)
         <div class="rsv-kpi">
@@ -134,6 +167,8 @@
         <a href="#reservation-presence">{{ __('messages.imports.presence') }}</a>
         @if (! $imported)
             <a href="#reservation-finance">{{ __('messages.admin.rsv_nav_finance') }}</a>
+        @endif
+        @if (! $imported && $authUser->isEstablishmentManager())
             <a href="#reservation-payments">{{ __('messages.admin.rsv_nav_payments') }} @if ($pendingValidation->isNotEmpty())<span class="rsv-dot" aria-hidden="true"></span>@endif</a>
             <a href="#reservation-status">{{ __('messages.admin.rsv_nav_status') }}</a>
         @endif
@@ -148,7 +183,7 @@
                 <dl class="rsv-dl">
                     <div><dt>{{ __('messages.checkout.reference') }}</dt><dd><strong>{{ $reservation->reservation_ref }}</strong></dd></div>
                     <div><dt>{{ __('messages.reservation_summary.booked_at') }}</dt><dd>{{ $dateTime($reservation->created_at) }}</dd></div>
-                    <div><dt>{{ __('messages.admin.establishment') }}</dt><dd>{{ $summary['establishment']['name'] ?? '—' }}@if (!empty($summary['establishment']['location']))<span class="rsv-muted">{{ $summary['establishment']['location'] }}</span>@endif</dd></div>
+                    @if ($authUser->isEstablishmentManager())<div><dt>{{ __('messages.admin.establishment') }}</dt><dd>{{ $summary['establishment']['name'] ?? '—' }}@if (!empty($summary['establishment']['location']))<span class="rsv-muted">{{ $summary['establishment']['location'] }}</span>@endif</dd></div>@endif
                     <div><dt>{{ __('messages.admin.property') }}</dt><dd>{{ $summary['property']['name'] }}@if ($summary['property']['capacity'])<span class="rsv-muted">{{ $summary['property']['capacity'] }}</span>@endif</dd></div>
                     <div><dt>{{ __('messages.admin.arrival') }}</dt><dd><strong>{{ $date($summary['check_in']) }}</strong></dd></div>
                     <div><dt>{{ __('messages.admin.departure') }}</dt><dd><strong>{{ $date($summary['check_out']) }}</strong></dd></div>
@@ -173,6 +208,7 @@
                         <div><dt>{{ __('messages.common.email') }}</dt><dd>@if ($reservation->email)<a class="inline-link" href="mailto:{{ $reservation->email }}">{{ $reservation->email }}</a>@else — @endif</dd></div>
                         <div><dt>{{ __('messages.admin.phone') }}</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="tel:{{ preg_replace('/[^0-9+]/', '', $reservation->guest->phone) }}">{{ $reservation->guest->phone }}</a>@else — @endif</dd></div>
                         <div><dt>WhatsApp</dt><dd>@if ($reservation->guest?->phone)<a class="inline-link" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}" target="_blank" rel="noopener">{{ __('messages.admin.contact_whatsapp') }}</a>@else — @endif</dd></div>
+                        <div><dt>{{ __('messages.admin.messages_title') }}</dt><dd>@if ($customerThread)<a class="inline-link" href="{{ route('admin.messages.show', $customerThread) }}">{{ __('messages.admin.message_customer') }}</a>@else <span class="rsv-muted">{{ __('messages.messages.account_required') }}</span> @endif</dd></div>
                         <div><dt>{{ __('messages.admin.rsv_country') }}</dt><dd>{{ $reservation->guest?->country ?: '—' }}</dd></div>
                     </dl>
                     <div class="rsv-subcard">
@@ -214,6 +250,25 @@
                 <h2 class="rsv-card-title">{{ __('messages.imports.presence') }}</h2>
                 @if ($imported)<p class="rsv-muted">{{ __('messages.imports.locked') }}</p>@endif
                 @include('admin.reservations.partials.arrival-actions')
+                @if ($reservation->handoverDocuments->isNotEmpty())
+                    <div class="rsv-history">
+                        <p class="rsv-subcard-title">{{ __('messages.handover.saved_records') }}</p>
+                        <ul class="rsv-list">
+                            @foreach ($reservation->handoverDocuments as $document)
+                                <li>
+                                    <strong>{{ __('messages.handover.category_' . $document->category) }}</strong>
+                                    @if ($document->meter_reading) · {{ $document->meter_reading }} @endif
+                                    @if ($document->amount !== null) · {{ number_format((float) $document->amount, 2) }} {{ $document->currency }} @endif
+                                    @if ($document->payment_type) · {{ __('messages.handover.' . $document->payment_type) }} @endif
+                                    <span class="rsv-muted">· {{ __('messages.handover.' . $document->stage) }} · {{ $document->capturedBy?->name ?? __('messages.admin.rsv_system') }} · {{ $dateTime($document->created_at) }}</span>
+                                    @if ($document->file_path)
+                                        <a class="inline-link" href="{{ route('admin.reservations.handover-document', [$reservation, $document]) }}" target="_blank" rel="noopener">{{ $document->original_name ?: __('messages.handover.view_photo') }}</a>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 @if ($imported && $reservation->needs_review_reason)
                     <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}">
                         @csrf
@@ -223,6 +278,98 @@
                     </form>
                 @endif
             </section>
+
+            <section class="rsv-card welcome-guide-card" id="reservation-welcome-guide">
+                <div class="welcome-guide-heading">
+                    <div>
+                        <h2 class="rsv-card-title">{{ __('messages.welcome_guide.title') }}</h2>
+                        <p class="rsv-muted">{{ __('messages.welcome_guide.description') }}</p>
+                    </div>
+                    <x-badge variant="{{ $welcomeCompleted === count($welcomeGuideCards) ? 'success' : 'info' }}">
+                        {{ __('messages.welcome_guide.progress', ['completed' => $welcomeCompleted, 'total' => count($welcomeGuideCards)]) }}
+                    </x-badge>
+                </div>
+                <div class="welcome-guide-grid">
+                    @foreach ($welcomeGuideCards as $card)
+                        @php($completed = isset($welcomeChecklist[$card['id']]))
+                        <article class="welcome-guide-item {{ $completed ? 'is-complete' : '' }}">
+                            <div class="welcome-guide-number">{{ $completed ? '✓' : $loop->iteration }}</div>
+                            <div>
+                                <h3>{{ $card['title'] }}</h3>
+                                <p>{{ $card['body'] }}</p>
+                            </div>
+                            <form method="POST" action="{{ route('admin.reservations.welcome-checklist.update', $reservation) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="card_id" value="{{ $card['id'] }}">
+                                <input type="hidden" name="completed" value="{{ $completed ? 0 : 1 }}">
+                                <button type="submit" class="btn {{ $completed ? 'btn-ghost' : 'btn-primary' }} btn-small">
+                                    {{ $completed ? __('messages.welcome_guide.mark_pending') : __('messages.welcome_guide.mark_done') }}
+                                </button>
+                            </form>
+                        </article>
+                    @endforeach
+                </div>
+                <details class="welcome-guide-editor">
+                    <summary>{{ __('messages.welcome_guide.edit') }}</summary>
+                    <p class="form-help">{{ __('messages.welcome_guide.edit_help') }}</p>
+                    <form method="POST" action="{{ route('admin.reservations.welcome-guide.update', $reservation) }}" class="booking-form">
+                        @csrf
+                        @method('PUT')
+                        @foreach ($welcomeGuideCards as $card)
+                            <fieldset class="welcome-guide-editor-card">
+                                <input type="hidden" name="guide_cards[{{ $loop->index }}][id]" value="{{ $card['id'] }}">
+                                <label for="guide-title-{{ $loop->index }}">{{ __('messages.welcome_guide.card_title') }}</label>
+                                <input id="guide-title-{{ $loop->index }}" name="guide_cards[{{ $loop->index }}][title]" value="{{ old('guide_cards.' . $loop->index . '.title', $card['title']) }}" maxlength="120" required>
+                                <label for="guide-body-{{ $loop->index }}">{{ __('messages.welcome_guide.card_body') }}</label>
+                                <textarea id="guide-body-{{ $loop->index }}" name="guide_cards[{{ $loop->index }}][body]" rows="2" maxlength="1000">{{ old('guide_cards.' . $loop->index . '.body', $card['body']) }}</textarea>
+                            </fieldset>
+                        @endforeach
+                        <button type="submit" class="btn btn-primary">{{ __('messages.welcome_guide.save') }}</button>
+                    </form>
+                </details>
+            </section>
+
+            @if ($wifiMessage)
+                <section class="rsv-card" id="reservation-wifi">
+                    <h2 class="rsv-card-title">{{ __('messages.admin.wifi_configuration') }}</h2>
+                    <dl class="rsv-dl">
+                        <div><dt>{{ __('messages.admin.wifi_ssid') }}</dt><dd><strong>{{ $reservation->property->wifi_ssid ?: '—' }}</strong></dd></div>
+                        <div><dt>{{ __('messages.admin.wifi_password') }}</dt><dd><code>{{ $reservation->property->wifi_password ?: '—' }}</code></dd></div>
+                        @if ($reservation->property->wifi_notes)<div class="rsv-dl-full"><dt>{{ __('messages.admin.wifi_notes') }}</dt><dd>{{ $reservation->property->wifi_notes }}</dd></div>@endif
+                    </dl>
+                    <div class="rsv-link-list">
+                        <button type="button" class="btn btn-ghost btn-full" data-copy-text="{{ $wifiMessage }}" data-copy-success="{{ __('messages.admin.wifi_copied') }}" data-copy-error="{{ __('messages.admin.wifi_copy_failed') }}" data-copy-text-status>
+                            {{ __('messages.admin.wifi_copy') }}
+                        </button>
+                        @if ($customerThread)
+                            <a class="btn btn-primary btn-full" href="{{ route('admin.messages.show', $customerThread) }}?share_wifi=1">{{ __('messages.admin.wifi_send_message') }}</a>
+                        @endif
+                        @if ($reservation->guest?->phone)
+                            <a class="btn btn-ghost btn-full" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($wifiMessage) }}" target="_blank" rel="noopener">{{ __('messages.admin.wifi_share_whatsapp') }}</a>
+                        @endif
+                    </div>
+                </section>
+            @endif
+
+            @if ($electricityMessage)
+                <section class="rsv-card" id="reservation-electricity">
+                    <h2 class="rsv-card-title">{{ __('messages.admin.electricity_heading') }}</h2>
+                    <p><strong>{{ number_format((float) $electricityRate, 2, ',', ' ') }} {{ $establishment->currency }} / kWh</strong></p>
+                    @if ($establishment->electricity_policy_note)<p class="rsv-muted">{{ $establishment->electricity_policy_note }}</p>@endif
+                    <div class="rsv-link-list">
+                        <button type="button" class="btn btn-ghost btn-full" data-copy-text="{{ $electricityMessage }}" data-copy-success="{{ __('messages.admin.electricity_copied') }}" data-copy-error="{{ __('messages.admin.electricity_copy_failed') }}" data-copy-text-status>
+                            {{ __('messages.admin.electricity_copy') }}
+                        </button>
+                        @if ($customerThread)
+                            <a class="btn btn-primary btn-full" href="{{ route('admin.messages.show', $customerThread) }}?share_electricity=1">{{ __('messages.admin.electricity_send_message') }}</a>
+                        @endif
+                        @if ($reservation->guest?->phone)
+                            <a class="btn btn-ghost btn-full" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($electricityMessage) }}" target="_blank" rel="noopener">{{ __('messages.admin.electricity_share_whatsapp') }}</a>
+                        @endif
+                    </div>
+                </section>
+            @endif
 
             @if (! $imported)
              <section id="reservation-finance" class="rsv-card">
@@ -259,6 +406,7 @@
                 @if ($summary['lines'])<p class="rsv-muted rsv-small">{{ __('messages.checkout.included_tax_note') }}</p>@endif
             </section>
 
+            @if ($authUser->isEstablishmentManager())
             <section id="reservation-payments" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_payments_title') }}</h2>
                 <div class="rsv-payment-summary">
@@ -387,6 +535,7 @@
                 </div>
             </section>
             @endif
+            @endif
 
             <section id="reservation-timeline" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_timeline_title') }}</h2>
@@ -405,7 +554,7 @@
         </div>
 
         <aside class="rsv-side">
-            @if (! $imported)
+            @if (! $imported && $authUser->isEstablishmentManager())
             <section id="reservation-status" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.admin.rsv_status_title') }}</h2>
                 <p class="rsv-current-status">{{ __('messages.admin.rsv_status_current') }} <x-badge :variant="$statusTones[$reservation->status] ?? 'neutral'">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge></p>
@@ -420,11 +569,13 @@
                             @endforeach
                         </select>
                     </div>
+                    @if ($authUser->isEstablishmentManager())
                     <div>
                         <label for="status_payment_proof">{{ __('messages.receipts.payment_proof') }}</label>
                         <input id="status_payment_proof" name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
                     </div>
-                    @if ($refundRequired)
+                    @endif
+                    @if ($authUser->isEstablishmentManager() && $refundRequired)
                         <div data-refund-proof-fields class="rsv-callout rsv-callout-warning">
                             <p class="form-help">{{ __('messages.receipts.refund_proof_help') }}</p>
                             <label for="refund_proof">{{ __('messages.receipts.refund_proof') }}</label>

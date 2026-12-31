@@ -53,17 +53,17 @@
             <tbody>
         @forelse($visits as $visit)
             <tr class="cleaning-visit cleaning-status-{{ $visit->status }}">
-                <td>
+                <td data-label="{{ __('messages.cleaning.date_time') }}">
                     <time datetime="{{ $visit->scheduled_at->toIso8601String() }}">{{ $visit->scheduled_at->translatedFormat('D d M · H:i') }}</time>
                     @if($visit->started_at || $visit->completed_at)
                         <small>{{ $visit->started_at ? __('messages.cleaning.started_at', ['time' => $visit->started_at->format('H:i')]) : '' }}{{ $visit->completed_at ? ' · '.__('messages.cleaning.completed_at', ['time' => $visit->completed_at->format('H:i')]) : '' }}</small>
                     @endif
                 </td>
-                <td>{{ $visit->property->name }}</td>
-                <td>{{ $visit->assignee_name }}</td>
-                <td>{{ $visit->duration_minutes }} min</td>
-                <td><span class="{{ $visit->isOverdue() ? 'cleaning-overdue-badge' : '' }}">{{ $visit->isOverdue() ? __('messages.cleaning.overdue') : __('messages.cleaning.status_'.$visit->status) }}</span></td>
-                <td style="text-align: right;">
+                <td data-label="{{ __('messages.admin.property') }}">{{ $visit->property->name }}</td>
+                <td data-label="{{ __('messages.cleaning.assignee') }}">{{ $visit->assignee_name }}</td>
+                <td data-label="{{ __('messages.cleaning.duration') }}">{{ $visit->duration_minutes }} min</td>
+                <td data-label="{{ __('messages.admin.status') }}"><span class="{{ $visit->isOverdue() ? 'cleaning-overdue-badge' : '' }}">{{ $visit->isOverdue() ? __('messages.cleaning.overdue') : __('messages.cleaning.status_'.$visit->status) }}</span></td>
+                <td data-label="{{ __('messages.admin.actions') }}" class="cleaning-visit-actions">
                     <a class="btn btn-ghost btn-small" href="{{ route('admin.cleaning.edit', $visit) }}">{{ __('messages.admin.edit') }}</a>
                     <form method="POST" action="{{ route('admin.cleaning.destroy', $visit) }}" data-confirm-message="{{ __('messages.cleaning.delete_confirmation') }}" style="display:inline-flex">@csrf @method('DELETE')<input type="hidden" name="mode" value="{{ $mode }}"><input type="hidden" name="date" value="{{ $reference->toDateString() }}">@if($assignee)<input type="hidden" name="assignee" value="{{ $assignee }}">@endif<button class="btn btn-danger btn-small" type="submit">{{ __('messages.admin.delete') }}</button></form>
                 </td>

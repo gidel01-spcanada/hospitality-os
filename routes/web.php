@@ -161,6 +161,9 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
         Route::get('/admin/reservations/{reservation}/edit', [AdminReservationController::class, 'edit'])->name('admin.reservations.edit');
         Route::put('/admin/reservations/{reservation}', [AdminReservationController::class, 'update'])->name('admin.reservations.update');
         Route::patch('/admin/reservations/{reservation}/arrival', [AdminReservationController::class, 'updateArrival'])->name('admin.reservations.arrival.update');
+        Route::put('/admin/reservations/{reservation}/welcome-guide', [AdminReservationController::class, 'updateWelcomeGuide'])->name('admin.reservations.welcome-guide.update');
+        Route::patch('/admin/reservations/{reservation}/welcome-checklist', [AdminReservationController::class, 'updateWelcomeChecklist'])->name('admin.reservations.welcome-checklist.update');
+        Route::get('/admin/reservations/{reservation}/handover-documents/{handoverDocument}', [AdminReservationController::class, 'handoverDocument'])->name('admin.reservations.handover-document');
         Route::get('/admin/arrivals', [\App\Http\Controllers\AdminArrivalController::class, 'index'])->name('admin.arrivals.index');
         Route::get('/admin/imports', [\App\Http\Controllers\AdminImportController::class, 'index'])->name('admin.imports.index');
         Route::post('/admin/imports', [\App\Http\Controllers\AdminImportController::class, 'upload'])->middleware('throttle:20,1')->name('admin.imports.upload');

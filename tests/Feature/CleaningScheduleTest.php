@@ -259,6 +259,35 @@ class CleaningScheduleTest extends TestCase
         $this->actingAs($customer)->get(route('admin.cleaning.index'))->assertForbidden();
     }
 
+    public function test_concierge_cleaning_schedule_has_mobile_cards_and_tenant_fallback(): void
+    {
+        config(['platform.mode' => 'on_premise']);
+        $this->seed(DatabaseSeeder::class);
+        $property = Property::query()->firstOrFail();
+        $concierge = User::factory()->create([
+            'tenant_id' => null,
+            'role' => 'concierge',
+            'is_admin' => false,
+        ]);
+        CleaningVisit::query()->create([
+            'property_id' => $property->id,
+            'created_by' => $concierge->id,
+            'assignee_name' => 'Équipe mobile',
+            'scheduled_at' => now()->addDay()->setTime(10, 0),
+            'duration_minutes' => 90,
+            'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.cleaning.index', ['mode' => 'week', 'date' => now()->toDateString()]))
+            ->assertOk()
+            ->assertSee('Équipe mobile')
+            ->assertSee($property->name)
+            ->assertSee('data-label="' . __('messages.cleaning.date_time') . '"', false)
+            ->assertSee('data-label="' . __('messages.admin.actions') . '"', false)
+            ->assertSee('cleaning-visit-actions', false);
+    }
+
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void
     {
         $this->travelTo(now()->next(\Carbon\Carbon::WEDNESDAY)->setTime(12, 0));

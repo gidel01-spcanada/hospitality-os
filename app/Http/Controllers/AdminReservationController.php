@@ -9,8 +9,10 @@ use App\Models\ReservationPriceLine;
 use App\Models\Property;
 use App\Models\PropertyFeature;
 use App\Models\User;
+use App\Notifications\GuestAccountSetupNotification;
 use App\Services\AvailabilityService;
 use App\Services\PricingCalculator;
+use App\Services\ReservationHandoverService;
 use App\Services\PaymentProofService;
 use App\Services\ReservationEmailService;
 use Carbon\Carbon;
@@ -21,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -178,10 +181,27 @@ class AdminReservationController extends Controller
         return redirect()->route('admin.reservations.show', $reservation)->with('status', __('messages.imports.contact_saved'));
     }
 
-    public function updateArrival(Request $request, Reservation $reservation): RedirectResponse
+    public function updateArrival(Request $request, Reservation $reservation, ReservationHandoverService $handoverService): RedirectResponse
     {
         $this->ownedReservation($reservation);
-        $action = $request->validate(['action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed']])['action'];
+        $validated = $request->validate([
+            'action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed'],
+            'arrival_meter_reading' => ['nullable', 'string', 'max:50'],
+            'arrival_meter_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'customer_id_photos' => ['nullable', 'array', 'max:10'],
+            'customer_id_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'signed_contract_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'arrival_payment_type' => ['nullable', 'in:deposit,payment'],
+            'arrival_payment_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'arrival_payment_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'departure_meter_reading' => ['nullable', 'string', 'max:50'],
+            'departure_meter_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'electricity_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'electricity_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'closing_balance_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'closing_balance_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ]);
+        $action = $validated['action'];
         if ($action === 'reviewed') {
             abort_unless($reservation->isImported(), 404);
             $reservation->update(['needs_review_reason' => null]);
@@ -189,6 +209,7 @@ class AdminReservationController extends Controller
             return back()->with('status', __('messages.imports.reviewed'));
         }
         abort_if(in_array($reservation->status, ['cancelled', 'no_show'], true), 422, __('messages.imports.arrival_unavailable'));
+        abort_if($action === 'departed' && ! $reservation->arrived_at, 422, __('messages.handover.departure_unavailable'));
 
         $changes = match ($action) {
             'arrived' => $reservation->arrived_at ? [] : ['arrived_at' => now(), 'arrived_by' => auth()->id()],
@@ -204,17 +225,101 @@ class AdminReservationController extends Controller
                 'undo_arrived' => $reservation->status === 'checked_in' ? 'confirmed' : $reservation->status,
             };
         }
-        $reservation->update($changes);
+        DB::transaction(function () use ($reservation, $changes, $action, $validated, $handoverService): void {
+            $reservation->update($changes);
+            if (in_array($action, ['arrived', 'departed'], true)) {
+                $handoverService->capture(
+                    $reservation,
+                    $action === 'arrived' ? 'arrival' : 'departure',
+                    $validated,
+                    auth()->id(),
+                );
+            }
+        });
 
         return back()->with('status', __('messages.imports.arrival_saved'));
+    }
+
+    public function handoverDocument(
+        Reservation $reservation,
+        \App\Models\ReservationHandoverDocument $handoverDocument,
+        ReservationHandoverService $handoverService,
+    ): \Symfony\Component\HttpFoundation\BinaryFileResponse {
+        $this->ownedReservation($reservation);
+        $path = $handoverService->resolve($reservation, $handoverDocument);
+        abort_unless($path, 404);
+        $downloadName = basename($handoverDocument->original_name ?: $path);
+
+        return response()->file($path, [
+            'Content-Disposition' => \Symfony\Component\HttpFoundation\HeaderUtils::makeDisposition('inline', $downloadName, Str::ascii($downloadName) ?: 'handover-document'),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function updateWelcomeGuide(Request $request, Reservation $reservation): RedirectResponse
+    {
+        $this->ownedReservation($reservation);
+        $validated = $request->validate([
+            'guide_cards' => ['required', 'array', 'min:1', 'max:12'],
+            'guide_cards.*.title' => ['required', 'string', 'max:120'],
+            'guide_cards.*.body' => ['nullable', 'string', 'max:1000'],
+            'guide_cards.*.id' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $existingCards = collect($reservation->property?->establishment?->welcomeGuideCards())->keyBy('id');
+        $cards = collect($validated['guide_cards'])->map(function (array $card) use ($existingCards): array {
+            $id = (string) ($card['id'] ?? '');
+            if (! $id || ! $existingCards->has($id)) {
+                $id = (string) Str::uuid();
+            }
+
+            return [
+                'id' => $id,
+                'title' => trim($card['title']),
+                'body' => trim((string) ($card['body'] ?? '')),
+            ];
+        })->unique('id')->values()->all();
+
+        $reservation->property?->establishment?->update(['welcome_guide' => $cards]);
+
+        return redirect()->to(route('admin.reservations.show', $reservation) . '#reservation-welcome-guide')
+            ->with('status', __('messages.welcome_guide.saved'));
+    }
+
+    public function updateWelcomeChecklist(Request $request, Reservation $reservation): RedirectResponse
+    {
+        $this->ownedReservation($reservation);
+        $validated = $request->validate([
+            'card_id' => ['required', 'string', 'max:80'],
+            'completed' => ['sometimes', 'boolean'],
+        ]);
+        $cards = collect($reservation->property?->establishment?->welcomeGuideCards());
+        abort_unless($cards->contains('id', $validated['card_id']), 422);
+
+        $checklist = (array) $reservation->welcome_checklist;
+        if ($request->boolean('completed')) {
+            $checklist[$validated['card_id']] = [
+                'completed_at' => now()->toIso8601String(),
+                'completed_by' => auth()->id(),
+            ];
+        } else {
+            unset($checklist[$validated['card_id']]);
+        }
+        $reservation->update(['welcome_checklist' => $checklist]);
+
+        return redirect()->to(route('admin.reservations.show', $reservation) . '#reservation-welcome-guide')
+            ->with('status', __('messages.welcome_guide.progress_saved'));
     }
 
     public function index(Request $request): View
     {
         $user = auth()->user();
+        $tenantId = app(\App\Support\CurrentTenant::class)->id();
         $viewOptions = $request->validate([
             'view' => ['nullable', 'in:list,calendar'],
             'month' => ['nullable', 'date_format:Y-m'],
+            'search' => ['nullable', 'string', 'max:255'],
         ]);
         $viewMode = $viewOptions['view'] ?? 'list';
         $calendarMonth = Carbon::createFromFormat('!Y-m', $viewOptions['month'] ?? now()->format('Y-m'));
@@ -224,17 +329,33 @@ class AdminReservationController extends Controller
         $reservationQuery = Reservation::query()
             ->when(! $user?->isPlatformAdmin(), fn ($query) => $query->whereHas(
                 'property.establishment',
-                fn ($establishments) => $establishments->where('tenant_id', $user?->tenant_id),
+                fn ($establishments) => $establishments->where('tenant_id', $tenantId),
             ))
             ->when($user && $user->isHost(), fn ($query) => $query->whereHas('property', fn ($q) => $q->whereIn('establishment_id', $user->establishments()->pluck('establishments.id'))))
             ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = '%' . $request->string('search')->trim() . '%';
+                $term = $request->string('search')->trim()->toString();
+                $search = '%' . $term . '%';
+                $phoneDigits = preg_replace('/\D+/', '', $term);
 
-                $query->where(function ($query) use ($search): void {
+                $query->where(function ($query) use ($search, $phoneDigits): void {
                     $query->where('reservation_ref', 'like', $search)
                         ->orWhere('email', 'like', $search)
                         ->orWhereHas('property', fn ($property) => $property->where('name', 'like', $search))
-                        ->orWhereHas('guest', fn ($guest) => $guest->where('full_name', 'like', $search));
+                        ->orWhereHas('user', fn ($user) => $user
+                            ->where('name', 'like', $search)
+                            ->orWhere('email', 'like', $search))
+                        ->orWhereHas('guest', function ($guest) use ($search, $phoneDigits): void {
+                            $guest->where('full_name', 'like', $search)
+                                ->orWhere('email', 'like', $search)
+                                ->orWhere('phone', 'like', $search);
+
+                            if (filled($phoneDigits)) {
+                                $guest->orWhereRaw(
+                                    "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') LIKE ?",
+                                    ['%' . $phoneDigits . '%'],
+                                );
+                            }
+                        });
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
@@ -276,9 +397,14 @@ class AdminReservationController extends Controller
     {
         $this->ownedReservation($reservation);
 
-        $reservation->load(['property.establishment', 'guest', 'user', 'priceLines', 'paymentAttempts', 'receipts', 'internalNotes.user']);
+        $reservation->load(['property.establishment', 'guest', 'user', 'priceLines', 'paymentAttempts', 'receipts', 'internalNotes.user', 'handoverDocuments.capturedBy']);
         $customerThread = $this->ensureCustomerThread($reservation);
         $overview = \App\Support\ReservationAdminOverview::make($reservation);
+        if (auth()->user()?->isConcierge()) {
+            $overview['timeline'] = collect($overview['timeline'])
+                ->reject(fn ($event) => in_array($event['type'], ['payment', 'proof', 'refund', 'receipt'], true))
+                ->values();
+        }
         $user = auth()->user();
         $customerReservations = blank($reservation->email) && ! $reservation->user_id ? collect() : Reservation::query()
             ->with('property')
@@ -328,26 +454,41 @@ class AdminReservationController extends Controller
 
     private function ensureCustomerThread(Reservation $reservation): ?MessageThread
     {
-        // Imported and anonymous reservations never create or link a customer account.
-        if ($reservation->isImported() || blank($reservation->email)) {
+        $customerUser = $reservation->user?->role === 'customer' ? $reservation->user : null;
+        $email = strtolower(trim((string) $reservation->email));
+        $createdCustomer = false;
+
+        if (! $customerUser && filled($email)) {
+            $customerUser = User::query()
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->first();
+
+            if ($customerUser && $customerUser->role !== 'customer') {
+                return null;
+            }
+
+            if (! $customerUser) {
+                $customerUser = User::query()->create([
+                    'name' => $reservation->guest?->full_name ?: $reservation->email,
+                    'email' => $email,
+                    'password' => bcrypt(Str::random(24)),
+                    'role' => 'customer',
+                    'tenant_id' => $reservation->property?->establishment?->tenant_id,
+                    'locale' => $reservation->locale ?: app()->getLocale(),
+                    'email_booking_updates' => true,
+                    'email_message_updates' => true,
+                ]);
+                $createdCustomer = true;
+            }
+        }
+
+        if (! $customerUser) {
             return null;
         }
 
-        $customerUser = $reservation->user ?? User::query()->firstOrCreate(
-            ['email' => strtolower((string) $reservation->email)],
-            [
-                'name' => $reservation->guest?->full_name ?? $reservation->email,
-                'password' => bcrypt(Str::random(24)),
-                'role' => 'customer',
-                'tenant_id' => $reservation->property?->establishment?->tenant_id,
-                'locale' => app()->getLocale(),
-                'email_booking_updates' => true,
-                'email_message_updates' => true,
-            ]
-        );
-
-        if ($reservation->user_id !== $customerUser->id) {
+        if (! $reservation->isImported() && $reservation->user_id !== $customerUser->id) {
             $reservation->update(['user_id' => $customerUser->id]);
+            $reservation->setRelation('user', $customerUser);
         }
 
         $establishmentId = $reservation->property?->establishment_id;
@@ -355,10 +496,27 @@ class AdminReservationController extends Controller
             return null;
         }
 
-        return MessageThread::query()->firstOrCreate([
+        $thread = MessageThread::query()->firstOrCreate([
             'customer_id' => $customerUser->id,
             'establishment_id' => $establishmentId,
         ]);
+
+        if ($createdCustomer) {
+            try {
+                $customerUser->notify(new GuestAccountSetupNotification(
+                    Password::broker()->createToken($customerUser),
+                    $reservation->reservation_ref,
+                ));
+            } catch (\Throwable $exception) {
+                Log::warning('Guest account setup notification for messaging could not be sent.', [
+                    'reservation_id' => $reservation->id,
+                    'user_id' => $customerUser->id,
+                    'exception' => $exception,
+                ]);
+            }
+        }
+
+        return $thread;
     }
 
     public function destroy(Reservation $reservation): RedirectResponse
@@ -675,9 +833,10 @@ class AdminReservationController extends Controller
     private function ownedReservation(Reservation $reservation): Reservation
     {
         $user = auth()->user();
+        $tenantId = app(\App\Support\CurrentTenant::class)->id();
         abort_unless(
             $user?->isPlatformAdmin()
-                || $reservation->property?->establishment?->tenant_id === $user?->tenant_id,
+                || $reservation->property?->establishment?->tenant_id === $tenantId,
             404,
         );
 

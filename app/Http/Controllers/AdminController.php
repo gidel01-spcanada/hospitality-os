@@ -29,6 +29,22 @@ class AdminController extends Controller
         // Property, Reservation, and User have no tenant_id of their own, so they're
         // filtered here through their establishment (or directly, for users).
         $tenantId = app(CurrentTenant::class)->id();
+        if ($user->isConcierge()) {
+            $today = CarbonImmutable::now()->startOfDay();
+            $stats = [];
+            $upcomingArrivals = Reservation::query()
+                ->with(['property', 'guest'])
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+                ->whereIn('status', ['confirmed', 'checked_in'])
+                ->whereDate('check_in', '>=', $today->toDateString())
+                ->whereDate('check_in', '<=', $today->copy()->addDays(7)->toDateString())
+                ->orderBy('check_in')
+                ->limit(8)
+                ->get();
+
+            return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals'));
+        }
+
         $ownedByTenant = fn ($query) => $query->whereHas('establishment', fn ($q) => $q->where('tenant_id', $tenantId));
         $dashboardProperties = Property::query()
             ->when($tenantId, $ownedByTenant)

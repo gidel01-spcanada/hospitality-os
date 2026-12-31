@@ -16,6 +16,49 @@ class AdminReservationDetailTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_concierge_reservation_view_hides_financial_and_establishment_information(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $property = Property::where('slug', 'appartement-401')->firstOrFail();
+        $concierge = User::factory()->create([
+            'role' => 'concierge',
+            'is_admin' => false,
+            'tenant_id' => $property->establishment->tenant_id,
+        ]);
+        $reservation = Reservation::create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'CONCIERGE-OPERATIONS-ONLY',
+            'status' => 'confirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(3),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'concierge-guest@example.test',
+            'subtotal' => 125000,
+            'total_amount' => 125000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee($reservation->reservation_ref)
+            ->assertSee('id="reservation-finance"', false)
+            ->assertDontSee('id="reservation-payments"', false)
+            ->assertSee('data-rsv-total', false)
+            ->assertSee('data-rsv-paid', false)
+            ->assertSee(\App\Support\ReservationSummary::money(125000, 'XOF', 'fr'))
+            ->assertSee(__('messages.admin.rsv_nav_finance'))
+            ->assertDontSee(__('messages.admin.rsv_nav_payments'))
+            ->assertDontSee(__('messages.admin.establishment') . '</dt>', false)
+            ->assertDontSee(route('admin.reservations.payment-link.send', $reservation), false);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.index'))
+            ->assertOk()
+            ->assertSee('data-label="' . __('messages.admin.total') . '"', false)
+            ->assertDontSee('href="/admin/bookings/create"', false);
+    }
+
     public function test_detail_page_shows_cockpit_and_supports_notes_payment_validation_and_history(): void
     {
         Storage::fake('local');

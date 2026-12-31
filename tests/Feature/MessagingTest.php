@@ -6,14 +6,167 @@ use App\Models\Establishment;
 use App\Models\MessageThread;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\ReservationGuest;
 use App\Models\User;
+use App\Notifications\GuestAccountSetupNotification;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class MessagingTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_concierge_can_share_property_wifi_by_message_or_whatsapp(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = Property::query()->firstOrFail();
+        $property->update([
+            'wifi_ssid' => 'Afrik Guest',
+            'wifi_password' => 'Welcome-2027',
+            'wifi_notes' => 'Ask reception if the connection drops.',
+        ]);
+        $property->establishment->update([
+            'electricity_billed_separately' => true,
+            'electricity_kwh_rate' => 175.5,
+            'electricity_policy_note' => 'Meter usage is paid at checkout.',
+        ]);
+        $guest = ReservationGuest::query()->create([
+            'full_name' => 'Wi-Fi Guest',
+            'email' => 'wifi-guest@example.test',
+            'phone' => '+229 97 00 11 22',
+        ]);
+        $customer = User::factory()->create(['role' => 'customer', 'email' => $guest->email]);
+        $reservation = Reservation::query()->create([
+            'user_id' => $customer->id,
+            'guest_id' => $guest->id,
+            'property_id' => $property->id,
+            'reservation_ref' => 'WIFI-SHARE-1',
+            'status' => 'confirmed',
+            'check_in' => '2027-06-01',
+            'check_out' => '2027-06-03',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => $guest->email,
+            'total_amount' => 50000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee('Afrik Guest')
+            ->assertSee('Welcome-2027')
+            ->assertSee('175,50 XOF / kWh')
+            ->assertSee('22997001122?text=', false);
+
+        $thread = MessageThread::query()
+            ->where('customer_id', $customer->id)
+            ->where('establishment_id', $property->establishment_id)
+            ->firstOrFail();
+        $this->actingAs($concierge)
+            ->get(route('admin.messages.show', [$thread, 'share_wifi' => 1]))
+            ->assertOk()
+            ->assertSee('Afrik Guest')
+            ->assertSee('Welcome-2027')
+            ->assertSee('Ask reception if the connection drops.');
+
+        $this->actingAs($concierge)
+            ->get(route('admin.messages.show', [$thread, 'share_electricity' => 1]))
+            ->assertOk()
+            ->assertSee('175,50 XOF / kWh')
+            ->assertSee('Meter usage is paid at checkout.');
+
+        $this->actingAs($customer)
+            ->get(route('messages.show', [$thread, 'share_wifi' => 1]))
+            ->assertOk()
+            ->assertDontSee('Welcome-2027');
+    }
+
+    public function test_concierge_can_message_an_imported_guest_without_phone_or_whatsapp(): void
+    {
+        Notification::fake();
+        $this->seed(DatabaseSeeder::class);
+
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $establishment = Establishment::query()->firstOrFail();
+        $property = Property::query()->where('establishment_id', $establishment->id)->firstOrFail();
+        $reservation = Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'IMPORTED-MESSAGE-1',
+            'source' => 'booking',
+            'external_ref' => 'BOOKING-123',
+            'status' => 'confirmed',
+            'check_in' => '2027-04-01',
+            'check_out' => '2027-04-03',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'imported-guest@example.com',
+            'total_amount' => 50000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee(__('messages.admin.message_customer'))
+            ->assertDontSee(__('messages.messages.account_required'));
+
+        $customer = User::query()->where('email', 'imported-guest@example.com')->firstOrFail();
+        Notification::assertSentTo($customer, GuestAccountSetupNotification::class);
+        $thread = MessageThread::query()
+            ->where('customer_id', $customer->id)
+            ->where('establishment_id', $establishment->id)
+            ->firstOrFail();
+
+        $this->actingAs($concierge)
+            ->post(route('admin.messages.reply', $thread), [
+                'reservation_id' => $reservation->id,
+                'body' => 'Your keys are ready at reception.',
+            ])
+            ->assertRedirect(route('admin.messages.index'));
+
+        $this->assertDatabaseHas('messages', [
+            'message_thread_id' => $thread->id,
+            'reservation_id' => $reservation->id,
+            'sender_id' => $concierge->id,
+            'body' => 'Your keys are ready at reception.',
+        ]);
+        $this->assertDatabaseHas('email_outbox', [
+            'recipient_email' => $customer->email,
+            'template' => 'message_received',
+        ]);
+    }
+
+    public function test_concierge_can_message_a_linked_customer_without_a_reservation_email(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $customer = User::factory()->create(['role' => 'customer']);
+        $property = Property::query()->firstOrFail();
+        $reservation = Reservation::query()->create([
+            'user_id' => $customer->id,
+            'property_id' => $property->id,
+            'reservation_ref' => 'ACCOUNT-MESSAGE-1',
+            'status' => 'confirmed',
+            'check_in' => '2027-05-01',
+            'check_out' => '2027-05-03',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'total_amount' => 50000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee(__('messages.admin.message_customer'));
+
+        $this->assertDatabaseHas('message_threads', [
+            'customer_id' => $customer->id,
+            'establishment_id' => $property->establishment_id,
+        ]);
+    }
 
     public function test_customer_and_staff_share_one_establishment_thread(): void
     {

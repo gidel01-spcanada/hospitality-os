@@ -87,7 +87,7 @@
                 <x-input 
                     name="search" 
                     label="{{ __('messages.admin.search') }}"
-                    placeholder="{{ __('messages.admin.search_booking_placeholder') }}"
+                    placeholder="{{ __('messages.admin.global_reservation_search_placeholder') }}"
                     value="{{ request('search') }}"
                 />
             </div>
@@ -189,7 +189,7 @@
         <tbody>
             @forelse ($bookings as $booking)
                 <tr>
-                    <td data-label="{{ __('messages.admin.property') }}"><strong>{{ $booking->property?->name ?? __('messages.common.not_available') }}</strong></td>
+                    <td data-label="{{ __('messages.admin.property') }}"><strong>{{ $booking->property?->name ?? __('messages.common.not_available') }}</strong><div class="rsv-muted">{{ $booking->reservation_ref }}</div></td>
                     <td data-label="{{ __('messages.admin.guest') }}">
                         {{ $booking->guest?->full_name ?? $booking->email ?? __('messages.common.not_available') }}
                         @if ($booking->isImported())<div>@include('admin.reservations.partials.import-badges', ['reservation' => $booking])</div>@endif

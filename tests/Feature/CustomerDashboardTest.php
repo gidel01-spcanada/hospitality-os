@@ -198,11 +198,14 @@ class CustomerDashboardTest extends TestCase
         ]);
 
         $this->actingAs($concierge)->get(route('dashboard'))
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('data-portal-sidebar', false)
             ->assertDontSee('AFK-STAFF-EMAIL-COLLISION')
             ->assertSee(route('admin.reservations.index'), false)
             ->assertSee(route('admin.messages.index'), false)
+            ->assertDontSee(route('admin.imports.index'), false)
             ->assertDontSee(route('admin.properties.index'), false);
     }
 

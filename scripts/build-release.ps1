@@ -39,9 +39,42 @@ function Invoke-BuildStep {
     }
 }
 
+function Invoke-ComposerInstall {
+    param(
+        [Parameter(Mandatory)] [string] $Description,
+        [Parameter()] [int] $MaxAttempts = 3,
+        [Parameter()] [string[]] $Arguments = @()
+    )
+
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        & composer install --no-interaction --prefer-dist @Arguments
+        $exitCode = $LASTEXITCODE
+        if ($exitCode -eq 0) {
+            $ErrorActionPreference = $previousErrorActionPreference
+            return
+        }
+
+        if ($attempt -ge $MaxAttempts) {
+            $ErrorActionPreference = $previousErrorActionPreference
+            throw "$Description failed with exit code $exitCode after $MaxAttempts attempts."
+        }
+
+        Write-Warning "$Description failed (attempt $attempt of $MaxAttempts); clearing incomplete Composer downloads and retrying."
+        Get-ChildItem (Join-Path $AppRoot 'vendor\composer') -Filter 'tmp-*' -File -ErrorAction SilentlyContinue |
+            Remove-Item -Force
+        & composer clear-cache
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning 'Composer cache cleanup failed; retrying the install with remaining cache state.'
+        }
+    }
+    $ErrorActionPreference = $previousErrorActionPreference
+}
+
 Push-Location $AppRoot
 try {
-    Invoke-BuildStep 'composer install' { composer install --no-interaction --prefer-dist }
+    Invoke-ComposerInstall 'composer install'
 
     # npm ci wipes node_modules, which fails on Windows while a native module is still locked.
     npm ci
@@ -64,7 +97,7 @@ try {
     Invoke-BuildStep 'Laravel test suite (excluding long media import)' { php artisan test --exclude-filter=PropertyMediaImportTest }
 
     git clean -fd -- public/uploads
-    Invoke-BuildStep 'composer install (production)' { composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader }
+    Invoke-ComposerInstall 'composer install (production)' -Arguments @('--no-dev', '--optimize-autoloader')
 }
 finally {
     Pop-Location
@@ -136,7 +169,7 @@ if ($files.Count -gt 0) {
 
 Push-Location $AppRoot
 try {
-    Invoke-BuildStep 'composer install (development restore)' { composer install --no-interaction --prefer-dist }
+    Invoke-ComposerInstall 'composer install (development restore)'
     Invoke-BuildStep 'Laravel config cache (development restore)' { php artisan config:cache }
 }
 finally {

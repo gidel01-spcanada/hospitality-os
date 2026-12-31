@@ -22,6 +22,20 @@
     .arrival-table td { padding-left: 1rem; padding-top: 2.15rem; }
     .arrival-table td::before { top: 0.7rem; width: calc(100% - 2rem); }
 }
+
+    .occupancy-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .occupancy-form { display: flex; align-items: end; gap: 0.65rem; }
+    .occupancy-form label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 700; }
+    .occupancy-form input { min-height: 42px; }
+    .occupancy-stats { display: flex; gap: 0.65rem; flex-wrap: wrap; color: var(--afrik-muted); font-size: 0.85rem; }
+    .occupancy-status { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .occupancy-status.is-occupied { background: #fee4e2; color: #b42318; }
+    .occupancy-status.is-vacant { background: #d1fadf; color: #027a48; }
+    .occupancy-guest { margin-top: 0.25rem; color: var(--afrik-muted); font-size: 0.84rem; }
+    @media (max-width: 700px) {
+        .occupancy-toolbar, .occupancy-form { align-items: stretch; flex-direction: column; }
+        .occupancy-form .btn { width: 100%; }
+    }
 </style>
 @endpush
 
@@ -34,6 +48,72 @@
 @if (session('status'))
     <div class="form-alert form-alert-success" role="status">{{ session('status') }}</div>
 @endif
+
+<x-card>
+    <div class="occupancy-toolbar">
+        <div>
+            <h2>{{ __('messages.imports.occupancy_title') }}</h2>
+            <p class="rsv-muted">{{ __('messages.imports.occupancy_description') }}</p>
+        </div>
+        <form method="GET" action="{{ route('admin.arrivals.index') }}" class="occupancy-form">
+            <div>
+                <label for="occupancy-date">{{ __('messages.imports.occupancy_date') }}</label>
+                <input id="occupancy-date" class="input-md" type="date" name="date" value="{{ $occupancyDate->toDateString() }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ __('messages.admin.filter') }}</button>
+        </form>
+    </div>
+    @php($occupiedCount = $occupancyProperties->filter(fn ($property) => $property->reservations->isNotEmpty())->count())
+    <div class="occupancy-stats">
+        <strong>{{ $occupancyDate->translatedFormat('l d M Y') }}</strong>
+        <span>{{ __('messages.imports.occupancy_occupied_count', ['count' => $occupiedCount]) }}</span>
+        <span>{{ __('messages.imports.occupancy_vacant_count', ['count' => $occupancyProperties->count() - $occupiedCount]) }}</span>
+    </div>
+    <div class="admin-table-wrap" tabindex="0" role="region" aria-label="{{ __('messages.imports.occupancy_title') }}">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>{{ __('messages.admin.property') }}</th>
+                    <th>{{ __('messages.imports.occupancy_status') }}</th>
+                    <th>{{ __('messages.admin.guest') }}</th>
+                    <th>{{ __('messages.imports.stay') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($occupancyProperties as $property)
+                    @php($occupyingReservation = $property->reservations->first())
+                    <tr>
+                        <td><strong>{{ $property->name }}</strong></td>
+                        <td>
+                            <span class="occupancy-status {{ $occupyingReservation ? 'is-occupied' : 'is-vacant' }}">
+                                {{ $occupyingReservation ? __('messages.imports.occupancy_occupied') : __('messages.imports.occupancy_vacant') }}
+                            </span>
+                        </td>
+                        <td>
+                            @if ($occupyingReservation)
+                                <a class="inline-link" href="{{ route('admin.reservations.show', $occupyingReservation) }}">
+                                    {{ $occupyingReservation->guest?->full_name ?: ($occupyingReservation->email ?: __('messages.imports.anonymous_guest')) }}
+                                </a>
+                                <div class="occupancy-guest">{{ $occupyingReservation->reservation_ref }}</div>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td>
+                            @if ($occupyingReservation)
+                                {{ $occupyingReservation->check_in->translatedFormat('d M') }} → {{ $occupyingReservation->check_out->translatedFormat('d M Y') }}
+                            @else
+                                —
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="admin-table-empty">{{ __('messages.admin.no_properties') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</x-card>
 
 @foreach (['arrivals' => $arrivals, 'departures' => $departures] as $movement => $periods)
     <x-card>

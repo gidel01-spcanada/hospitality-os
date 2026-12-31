@@ -46,6 +46,12 @@
                             <label><span>{{ __('messages.admin.status') }}</span><select name="status"><option value="draft" @selected(old('status', $property->status) === 'draft')>{{ __('messages.admin.draft') }}</option><option value="published" @selected(old('status', $property->status) === 'published')>{{ __('messages.admin.published') }}</option><option value="archived" @selected(old('status', $property->status) === 'archived')>{{ __('messages.admin.archived') }}</option></select></label>
                             <label class="checkbox-field"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $property->is_active ?? true))><span>{{ __('messages.admin.property_active') }}</span></label>
                         </div>
+                        <div class="admin-form-grid">
+                            <label><span>{{ __('messages.admin.wifi_ssid') }}</span><input name="wifi_ssid" value="{{ old('wifi_ssid', $property->wifi_ssid) }}" maxlength="255" autocomplete="off"></label>
+                            <label><span>{{ __('messages.admin.wifi_password') }}</span><input type="password" name="wifi_password" value="{{ old('wifi_password', $property->wifi_password) }}" maxlength="500" autocomplete="new-password"></label>
+                            <label class="full-width"><span>{{ __('messages.admin.wifi_notes') }}</span><textarea name="wifi_notes" rows="2" maxlength="2000">{{ old('wifi_notes', $property->wifi_notes) }}</textarea></label>
+                        </div>
+                        <p class="form-help">{{ __('messages.admin.wifi_private_help') }}</p>
                         <div class="language-editor">
                             <h3>{{ __('messages.admin.translated_content_heading') }}</h3>
                             <div class="language-tabs" role="tablist" aria-label="{{ __('messages.admin.translated_languages') }}">

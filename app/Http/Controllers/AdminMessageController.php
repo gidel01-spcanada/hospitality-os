@@ -41,8 +41,26 @@ class AdminMessageController extends Controller
     {
         abort_unless($this->belongsToCurrentTenant($thread), 403);
 
-        $validated = $request->validate(['body' => ['required', 'string', 'max:5000']]);
-        $thread->messages()->create(['sender_id' => $request->user()->id, 'body' => $validated['body']]);
+        $validated = $request->validate([
+            'reservation_id' => ['nullable', 'integer', 'exists:reservations,id'],
+            'body' => ['required', 'string', 'max:5000'],
+        ]);
+        $reservation = null;
+        if (! empty($validated['reservation_id'])) {
+            $reservation = Reservation::query()
+                ->whereKey($validated['reservation_id'])
+                ->whereHas('property', fn ($query) => $query->where('establishment_id', $thread->establishment_id))
+                ->where(fn ($query) => $query
+                    ->where('user_id', $thread->customer_id)
+                    ->orWhereRaw('LOWER(email) = ?', [strtolower((string) $thread->customer->email)]))
+                ->firstOrFail();
+        }
+
+        $thread->messages()->create([
+            'sender_id' => $request->user()->id,
+            'reservation_id' => $reservation?->id,
+            'body' => $validated['body'],
+        ]);
         $thread->touch();
         $emailService->queueForMessage($thread, $request->user(), $validated['body']);
 

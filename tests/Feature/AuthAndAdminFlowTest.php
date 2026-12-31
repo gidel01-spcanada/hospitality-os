@@ -124,7 +124,7 @@ class AuthAndAdminFlowTest extends TestCase
         $this->post('/login', [
             'email' => $concierge->email,
             'password' => 'Password123!',
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($concierge);
     }
@@ -238,22 +238,66 @@ class AuthAndAdminFlowTest extends TestCase
 
         $this->actingAs($concierge)->get('/admin')->assertOk();
         $this->actingAs($concierge)->get('/admin')
-            ->assertDontSee(route('admin.bookings.create'), false)
+            ->assertDontSee('href="/admin/bookings/create"', false)
             ->assertSee('href="' . route('account.profile') . '"', false)
             ->assertSee('href="' . route('admin.arrivals.index') . '"', false)
             ->assertSee(__('messages.imports.arrivals_title'))
+            ->assertDontSee('href="' . route('admin.imports.index') . '"', false)
+            ->assertDontSee(__('messages.admin.current_month_revenue'))
+            ->assertDontSee(__('messages.admin.active_users'))
+            ->assertDontSee(__('messages.admin.establishments'))
+            ->assertDontSee('href="' . route('dashboard') . '"', false)
             ->assertDontSee('href="' . route('admin.users.index') . '"', false)
             ->assertDontSee('href="' . route('admin.properties.index') . '"', false)
             ->assertDontSee('href="' . route('admin.settings') . '"', false);
         $this->actingAs($concierge)->get('/admin/reservations')->assertOk();
         $this->actingAs($concierge)->get(route('admin.arrivals.index'))->assertOk();
         $this->actingAs($concierge)->get('/admin/reservations')
-            ->assertDontSee(route('admin.bookings.create'), false);
+            ->assertDontSee('href="/admin/bookings/create"', false);
         $this->actingAs($concierge)->get(route('admin.bookings.create'))->assertForbidden();
         $this->actingAs($concierge)->post(route('admin.bookings.store'), [])->assertForbidden();
         $this->actingAs($concierge)->get(route('account.profile'))->assertOk();
         $this->actingAs($concierge)->get('/admin/properties')->assertForbidden();
         $this->actingAs($concierge)->get('/admin/users')->assertForbidden();
+    }
+
+    public function test_legacy_concierge_without_tenant_sees_on_premise_reservations_and_quick_links(): void
+    {
+        config(['platform.mode' => 'on_premise']);
+        $this->seed(DatabaseSeeder::class);
+        $property = \App\Models\Property::query()->firstOrFail();
+        $concierge = User::factory()->create([
+            'role' => 'concierge',
+            'is_admin' => false,
+            'tenant_id' => null,
+        ]);
+        $reservation = \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'LEGACY-CONCIERGE-RESERVATION',
+            'status' => 'confirmed',
+            'check_in' => now()->addDays(2),
+            'check_out' => now()->addDays(4),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'legacy-concierge-guest@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(route('admin.reservations.index'), false)
+            ->assertSee(route('admin.arrivals.index'), false)
+            ->assertSee(route('admin.messages.index'), false)
+            ->assertSee(route('admin.cleaning.index'), false);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.index'))
+            ->assertOk()
+            ->assertSee($reservation->reservation_ref);
+        $this->actingAs($concierge)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk();
     }
 
     public function test_admin_can_create_a_concierge_user(): void

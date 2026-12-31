@@ -50,7 +50,7 @@ class AuthController extends Controller
                 return redirect()->route('reservation.resume');
             }
 
-            return redirect($user && $user->isAdmin() ? route('admin.dashboard') : route('dashboard'));
+            return redirect($user?->canManageReservations() ? route('admin.dashboard') : route('dashboard'));
         }
 
         return back()->withErrors([
@@ -98,11 +98,15 @@ class AuthController extends Controller
         return redirect()->route('dashboard');
     }
 
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
 
         abort_unless($user, 403);
+        if ($user->canManageReservations()) {
+            return redirect()->route('admin.dashboard');
+        }
+
         $locale = $user->locale ?? session('locale', config('app.locale'));
         app()->setLocale($locale);
         session()->put('locale', $locale);

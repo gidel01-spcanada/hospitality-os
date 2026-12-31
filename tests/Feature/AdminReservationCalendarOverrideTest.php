@@ -82,8 +82,7 @@ class AdminReservationCalendarOverrideTest extends TestCase
 
         $this->actingAs($concierge)
             ->get(route('admin.reservations.create'))
-            ->assertOk()
-            ->assertDontSee(__('messages.admin.ignore_external_calendar_conflicts'));
+            ->assertForbidden();
 
         $this->actingAs($concierge)
             ->post(route('admin.reservations.store'), array_merge($payload, ['email' => 'concierge-override@example.com']))

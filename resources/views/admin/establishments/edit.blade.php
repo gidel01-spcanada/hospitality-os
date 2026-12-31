@@ -137,6 +137,11 @@
                                 </label>
                             </div>
                             <div class="full-width">
+                                <label for="electricity_kwh_rate">{{ __('messages.admin.electricity_kwh_rate') }} ({{ $establishment->currency ?: 'XOF' }} / kWh)</label>
+                                <input id="electricity_kwh_rate" type="number" step="0.01" min="0" max="9999999999.99" name="electricity_kwh_rate" value="{{ old('electricity_kwh_rate', $establishment->electricity_kwh_rate) }}">
+                                <p class="form-help">{{ __('messages.admin.electricity_kwh_rate_help') }}</p>
+                            </div>
+                            <div class="full-width">
                                 <label for="electricity_policy_note">{{ __('messages.admin.electricity_policy_note') }}</label>
                                 <textarea id="electricity_policy_note" name="electricity_policy_note" rows="3" placeholder="{{ __('messages.properties.electricity_note') }}">{{ old('electricity_policy_note', $establishment->electricity_policy_note) }}</textarea>
                             </div>

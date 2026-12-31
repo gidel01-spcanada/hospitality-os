@@ -60,6 +60,15 @@
             </div>
         </x-form-group>
 
+        <x-form-group title="{{ __('messages.admin.wifi_configuration') }}" description="{{ __('messages.admin.wifi_private_help') }}">
+            <x-input name="wifi_ssid" label="{{ __('messages.admin.wifi_ssid') }}" value="{{ old('wifi_ssid') }}" />
+            <x-input name="wifi_password" label="{{ __('messages.admin.wifi_password') }}" type="password" value="{{ old('wifi_password') }}" />
+            <div class="full-width">
+                <label for="wifi_notes">{{ __('messages.admin.wifi_notes') }}</label>
+                <textarea id="wifi_notes" name="wifi_notes" rows="2" maxlength="2000">{{ old('wifi_notes') }}</textarea>
+            </div>
+        </x-form-group>
+
         <div class="form-actions">
             <x-button type="submit" variant="primary">{{ __('messages.admin.create_property') }}</x-button>
             <x-button tag="a" href="{{ route('admin.properties.index') }}" variant="secondary">{{ __('messages.admin.cancel') }}</x-button>

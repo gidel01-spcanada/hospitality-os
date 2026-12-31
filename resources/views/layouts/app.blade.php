@@ -74,6 +74,9 @@
                         <span>{{ $brand['site_name'] }}</span>
                     </a>
                     <div class="portal-topbar-actions">
+                        @if ($isPortalStaff)
+                            @include('partials.global-reservation-search', ['searchId' => 'portal'])
+                        @endif
                         <a class="portal-public-link" href="{{ route('home') }}">{{ __('messages.nav.home') }}</a>
                         <details class="portal-user-menu">
                             <summary>{{ auth()->user()->name }}</summary>

@@ -103,6 +103,9 @@ class PropertyAdminControlsTest extends TestCase
                 'bedrooms' => 2,
                 'bathrooms' => 1,
                 'beds' => 3,
+                'wifi_ssid' => 'Afrik-Guest-401',
+                'wifi_password' => 'GuestWifi-401!',
+                'wifi_notes' => 'Router is beside the television.',
                 'status' => 'published',
                 'is_published' => true,
                 'amenity_ids' => $amenityIds,
@@ -111,6 +114,9 @@ class PropertyAdminControlsTest extends TestCase
             ->assertRedirect('/admin/properties/' . $property->id . '/edit#general');
 
         $this->assertDatabaseHas('properties', ['id' => $property->id, 'property_type' => 'villa', 'nightly_rate_xof' => '27000.00', 'minimum_stay' => 3, 'bedrooms' => 2, 'bathrooms' => 1, 'beds' => 3]);
+        $this->assertSame('GuestWifi-401!', $property->fresh()->wifi_password);
+        $this->assertNotSame('GuestWifi-401!', $property->fresh()->getRawOriginal('wifi_password'));
+        $this->assertArrayNotHasKey('wifi_password', $property->fresh()->toArray());
         $this->assertSame($amenityIds, $property->fresh()->amenities()->pluck('amenities.id')->sort()->values()->all());
 
         $this->actingAs($admin)
@@ -298,10 +304,14 @@ class PropertyAdminControlsTest extends TestCase
                 'slug' => $establishment->slug,
                 'country_code' => $establishment->country_code,
                 'currency' => 'XAF',
+                'electricity_kwh_rate' => '175.50',
+                'electricity_billed_separately' => '1',
             ])
             ->assertRedirect();
 
         $this->assertSame('XAF', $establishment->fresh()->currency);
+        $this->assertSame('175.50', $establishment->fresh()->electricity_kwh_rate);
+        $this->assertTrue($establishment->fresh()->electricity_billed_separately);
         $this->assertSame('XAF', $property->fresh()->currency);
     }
 

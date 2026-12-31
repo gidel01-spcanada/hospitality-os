@@ -49,10 +49,12 @@ class Reservation extends Model
         'source',
         'notes',
         'customer_note',
+        'welcome_checklist',
     ];
 
     protected $casts = [
         'account_setup_deferred' => 'boolean',
+        'welcome_checklist' => 'array',
         'check_in' => 'date',
         'check_out' => 'date',
         'subtotal' => 'decimal:2',
@@ -154,6 +156,11 @@ class Reservation extends Model
     public function internalNotes(): HasMany
     {
         return $this->hasMany(ReservationNote::class)->latest('id');
+    }
+
+    public function handoverDocuments(): HasMany
+    {
+        return $this->hasMany(ReservationHandoverDocument::class)->oldest('id');
     }
 
     public function canSendPaymentLink(): bool

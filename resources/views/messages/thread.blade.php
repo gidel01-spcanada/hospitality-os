@@ -62,8 +62,16 @@
 
         <form method="POST" action="{{ route($isStaff ? 'admin.messages.reply' : 'messages.reply', $thread) }}" class="message-form message-reply-form portal-message-composer">
             @csrf
+            @if ($isStaff && $reservation)
+                <input type="hidden" name="reservation_id" value="{{ $reservation->id }}">
+            @endif
             <label for="body">{{ __('messages.messages.message') }}</label>
-            <textarea id="body" name="body" rows="3" maxlength="5000" required @error('body') aria-invalid="true" aria-describedby="reply-message-error" @enderror>{{ old('body') }}</textarea>
+            @php($prefilledMessage = $isStaff && $reservation && request()->boolean('share_wifi')
+                ? $reservation->property?->wifiShareMessage(app()->getLocale())
+                : ($isStaff && $reservation && request()->boolean('share_electricity')
+                    ? $reservation->property?->establishment?->electricityShareMessage($reservation->property->name, app()->getLocale())
+                    : null))
+            <textarea id="body" name="body" rows="3" maxlength="5000" required @error('body') aria-invalid="true" aria-describedby="reply-message-error" @enderror>{{ old('body', $prefilledMessage) }}</textarea>
             @error('body')<p class="portal-field-error" id="reply-message-error" role="alert">{{ $message }}</p>@enderror
             <button type="submit" class="btn btn-primary">{{ __('messages.messages.send') }}</button>
         </form>
