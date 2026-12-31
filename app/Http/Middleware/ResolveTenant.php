@@ -16,7 +16,7 @@ class ResolveTenant
         $user = $request->user();
         $tenantId = $user && ! $user->isPlatformAdmin() ? $user->tenant_id : null;
         if ($user
-            && $user->canManageReservations()
+            && $user->isConcierge()
             && ! $user->isPlatformAdmin()
             && ! $tenantId
             && config('platform.mode') === 'on_premise') {
