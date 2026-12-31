@@ -25,6 +25,22 @@
 .reservation-calendar-item.color-5 { border-left-color: #527a15; background: #edf7df; color: #344f0b; }
 .reservation-calendar-item.color-6 { border-left-color: #087e8b; background: #e6f5f7; color: #07545d; }
 .reservation-calendar-item.color-7 { border-left-color: #8a5b00; background: #fff7dc; color: #684500; }
+.reservation-calendar-item.color-8 { border-left-color: #475467; background: #f2f4f7; color: #344054; }
+.reservation-calendar-item.color-9 { border-left-color: #667085; background: #eaecf0; color: #344054; }
+.reservation-calendar-item.color-10 { border-left-color: #98a2b3; background: #f9fafb; color: #475467; }
+.reservation-calendar-item.color-11 { border-left-color: #344054; background: #e4e7ec; color: #1d2939; }
+.reservation-calendar-item.color-12 { border-left-color: #0e7090; background: #e6f6fb; color: #07546b; }
+.reservation-calendar-item.color-13 { border-left-color: #854a0e; background: #f8ead7; color: #5d3108; }
+.reservation-calendar-item.color-14 { border-left-color: #9333ea; background: #f2e7fe; color: #6418ad; }
+.reservation-calendar-item.color-15 { border-left-color: #e11d48; background: #ffe4ea; color: #9f1239; }
+.reservation-calendar-item.color-16 { border-left-color: #15803d; background: #e7f7ed; color: #14532d; }
+.reservation-calendar-item.color-17 { border-left-color: #a16207; background: #fef3c7; color: #713f12; }
+.reservation-calendar-item.color-18 { border-left-color: #0369a1; background: #e0f2fe; color: #0c4a6e; }
+.reservation-calendar-item.color-19 { border-left-color: #be185d; background: #fce7f3; color: #831843; }
+.reservation-calendar-item.color-20 { border-left-color: #4d7c0f; background: #ecfccb; color: #3f6212; }
+.reservation-calendar-item.color-21 { border-left-color: #0f766e; background: #ccfbf1; color: #134e4a; }
+.reservation-calendar-item.color-22 { border-left-color: #6b7280; background: #f3f4f6; color: #374151; }
+.reservation-calendar-item.color-23 { border-left-color: #57534e; background: #e7e5e4; color: #292524; }
 
 @media (max-width: 767px) {
     .booking-page-header-content { flex-direction: column; }
@@ -168,7 +184,13 @@
                         <time datetime="{{ $day->toDateString() }}">{{ $day->day }}</time>
                         @foreach ($calendarReservations as $booking)
                             @if ($booking->check_in->lte($day) && $booking->check_out->gt($day))
-                                <a class="reservation-calendar-item color-{{ $booking->id % 8 }} {{ $booking->status === 'cancelled' ? 'is-cancelled' : ($booking->status === 'no_show' ? 'is-no-show' : '') }}" href="{{ route('admin.reservations.show', $booking) }}">
+                                @php
+                                    $calendarColor = $calendarColorIndexes->get($booking->id, 0);
+                                    $dynamicHue = fmod($calendarColor * 137.508, 360);
+                                @endphp
+                                <a class="reservation-calendar-item color-{{ $calendarColor % 24 }} {{ $booking->status === 'cancelled' ? 'is-cancelled' : ($booking->status === 'no_show' ? 'is-no-show' : '') }}"
+                                    @if ($calendarColor >= 24) style="border-left-color:hsl({{ $dynamicHue }} 45% 38%);background:hsl({{ $dynamicHue }} 55% 94%);color:hsl({{ $dynamicHue }} 45% 25%)" @endif
+                                    href="{{ route('admin.reservations.show', $booking) }}">
                                     <strong>{{ $booking->guest?->full_name ?? $booking->email ?? __('messages.imports.anonymous_guest') }}</strong>
                                     <span>{{ $booking->property?->name }}</span>
                                 </a>

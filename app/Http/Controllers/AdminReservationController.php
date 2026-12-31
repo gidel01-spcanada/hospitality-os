@@ -388,9 +388,11 @@ class AdminReservationController extends Controller
                 ->whereDate('check_out', '>', $calendarStart->toDateString())
                 ->orderBy('check_in')
                 ->get();
+            $calendarColorIndexes = $this->calendarColorIndexes($calendarReservations);
         }
+        $calendarColorIndexes ??= collect();
 
-        return view('admin.bookings.index', compact('reservations', 'calendarReservations', 'calendarDays', 'calendarMonth', 'viewMode') + ['bookings' => $reservations]);
+        return view('admin.bookings.index', compact('reservations', 'calendarReservations', 'calendarColorIndexes', 'calendarDays', 'calendarMonth', 'viewMode') + ['bookings' => $reservations]);
     }
 
     public function show(Reservation $reservation): View
@@ -421,6 +423,25 @@ class AdminReservationController extends Controller
             ->get();
 
         return view('admin.reservations.show', compact('reservation', 'customerThread', 'customerReservations') + $overview);
+    }
+
+    private function calendarColorIndexes(Collection $reservations): Collection
+    {
+        $active = collect();
+
+        return $reservations->sortBy([['check_in', 'asc'], ['id', 'asc']])->mapWithKeys(function (Reservation $reservation) use ($active): array {
+            $finished = $active->filter(fn (Reservation $activeReservation) => $activeReservation->check_out->lte($reservation->check_in))->keys();
+            $active->forget($finished->all());
+            $used = $active->pluck('calendar_color')->all();
+            $color = 0;
+            while (in_array($color, $used, true)) {
+                $color++;
+            }
+            $reservation->setAttribute('calendar_color', $color);
+            $active->put($reservation->id, $reservation);
+
+            return [$reservation->id => $color];
+        });
     }
 
     public function storeInternalNote(Request $request, Reservation $reservation): RedirectResponse

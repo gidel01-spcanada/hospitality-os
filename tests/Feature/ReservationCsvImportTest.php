@@ -106,7 +106,7 @@ class ReservationCsvImportTest extends TestCase
         $this->get(route('admin.bookings.index', ['view' => 'calendar']))->assertOk();
         $this->get(route('admin.bookings.index', ['view' => 'calendar', 'month' => $reservation->check_in->format('Y-m')]))
             ->assertOk()
-            ->assertSee('reservation-calendar-item color-' . ($reservation->id % 8), false);
+            ->assertSee('reservation-calendar-item color-0', false);
         $this->get(route('admin.arrivals.index'))->assertOk()
             ->assertSee('arrival-table', false)
             ->assertSee('data-label=', false)
@@ -121,7 +121,7 @@ class ReservationCsvImportTest extends TestCase
             'month' => $reservation->check_in->format('Y-m'),
             'status' => 'cancelled',
         ]))->assertOk()
-            ->assertSee('reservation-calendar-item color-' . ($reservation->id % 8) . ' is-cancelled', false);
+            ->assertSee('reservation-calendar-item color-0 is-cancelled', false);
 
         $reservation->update(['status' => 'no_show']);
         $this->get(route('admin.bookings.index'))->assertOk()->assertDontSee('Test Guest One');
@@ -131,7 +131,7 @@ class ReservationCsvImportTest extends TestCase
             'month' => $reservation->check_in->format('Y-m'),
             'status' => 'no_show',
         ]))->assertOk()
-            ->assertSee('reservation-calendar-item color-' . ($reservation->id % 8) . ' is-no-show', false);
+            ->assertSee('reservation-calendar-item color-0 is-no-show', false);
     }
 
     public function test_concierge_can_see_which_apartments_are_occupied_on_a_date(): void
@@ -235,6 +235,38 @@ class ReservationCsvImportTest extends TestCase
         $this->patch(route('admin.reservations.arrival.update', $reservation), ['action' => 'arrived'])
             ->assertRedirect();
         $this->assertSame('checked_in', $reservation->fresh()->status);
+    }
+
+    public function test_overlapping_calendar_reservations_receive_different_colors(): void
+    {
+        $first = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'COLOR-OVERLAP-1',
+            'status' => 'confirmed',
+            'check_in' => '2035-08-10',
+            'check_out' => '2035-08-14',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'color-one@example.test',
+            'total_amount' => 100000,
+        ]);
+        $second = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'COLOR-OVERLAP-2',
+            'status' => 'pending',
+            'check_in' => '2035-08-12',
+            'check_out' => '2035-08-16',
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'color-two@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.bookings.index', ['view' => 'calendar', 'month' => '2035-08']))
+            ->assertOk()
+            ->assertSee('reservation-calendar-item color-0', false)
+            ->assertSee('reservation-calendar-item color-1', false);
     }
 
     public function test_global_search_finds_reservations_by_guest_name_email_or_formatted_phone(): void
