@@ -50,6 +50,7 @@ class AdminReservationDetailTest extends TestCase
             ->assertSee(\App\Support\ReservationSummary::money(125000, 'XOF', 'fr'))
             ->assertSee(__('messages.admin.rsv_nav_finance'))
             ->assertDontSee(__('messages.admin.rsv_nav_payments'))
+            ->assertDontSee(__('messages.admin.rsv_links'))
             ->assertDontSee(__('messages.admin.establishment') . '</dt>', false)
             ->assertDontSee(route('admin.reservations.payment-link.send', $reservation), false);
 

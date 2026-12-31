@@ -640,21 +640,23 @@
                 </details>
             </section>
 
-            <section class="rsv-card">
-                <h2 class="rsv-card-title">{{ __('messages.admin.rsv_links') }}</h2>
-                <div class="rsv-link-list">
-                    @if ($canOpenEstablishment && $reservation->property)
-                        <a class="btn btn-ghost btn-full" href="{{ route('admin.properties.edit', $reservation->property) }}">{{ __('messages.admin.rsv_open_property') }}</a>
-                        <a class="btn btn-ghost btn-full" href="{{ route('admin.establishments.edit', $establishment) }}">{{ __('messages.admin.rsv_open_establishment') }}</a>
-                    @endif
-                    @if ($customerAccount && $authUser->isAdmin())
-                        <a class="btn btn-ghost btn-full" href="{{ route('admin.users.edit', $customerAccount) }}">{{ __('messages.admin.rsv_open_profile') }}</a>
-                    @endif
-                    @if ($customerThread)
-                        <a class="btn btn-ghost btn-full" href="{{ route('admin.messages.show', $customerThread) }}">{{ __('messages.admin.message_customer') }}</a>
-                    @endif
-                </div>
-            </section>
+            @if ($authUser->isEstablishmentManager() && (($canOpenEstablishment && $reservation->property) || ($customerAccount && $authUser->isAdmin()) || $customerThread))
+                <section class="rsv-card">
+                    <h2 class="rsv-card-title">{{ __('messages.admin.rsv_links') }}</h2>
+                    <div class="rsv-link-list">
+                        @if ($canOpenEstablishment && $reservation->property)
+                            <a class="btn btn-ghost btn-full" href="{{ route('admin.properties.edit', $reservation->property) }}">{{ __('messages.admin.rsv_open_property') }}</a>
+                            <a class="btn btn-ghost btn-full" href="{{ route('admin.establishments.edit', $establishment) }}">{{ __('messages.admin.rsv_open_establishment') }}</a>
+                        @endif
+                        @if ($customerAccount && $authUser->isAdmin())
+                            <a class="btn btn-ghost btn-full" href="{{ route('admin.users.edit', $customerAccount) }}">{{ __('messages.admin.rsv_open_profile') }}</a>
+                        @endif
+                        @if ($customerThread)
+                            <a class="btn btn-ghost btn-full" href="{{ route('admin.messages.show', $customerThread) }}">{{ __('messages.admin.message_customer') }}</a>
+                        @endif
+                    </div>
+                </section>
+            @endif
         </aside>
     </div>
 </div>
