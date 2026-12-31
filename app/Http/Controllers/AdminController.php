@@ -23,6 +23,12 @@ class AdminController extends Controller
     public function index(ReportingService $reporting): View
     {
         $user = auth()->user();
+        $displayCurrency = request()->validate([
+            'display_currency' => ['nullable', 'in:local,international'],
+        ])['display_currency'] ?? 'local';
+        if ($user?->isConcierge()) {
+            $displayCurrency = 'local';
+        }
 
         abort_unless($user && $user->canManageReservations(), 403, 'Admin access required.');
 
@@ -42,7 +48,7 @@ class AdminController extends Controller
                 ->limit(8)
                 ->get();
 
-            return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals'));
+            return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals', 'displayCurrency'));
         }
 
         $ownedByTenant = fn ($query) => $query->whereHas('establishment', fn ($q) => $q->where('tenant_id', $tenantId));
@@ -68,9 +74,9 @@ class AdminController extends Controller
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
                 ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
                 ->count(),
-            'current_month_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentMonthStart, $currentMonthEnd),
-            'current_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentYearStart, $currentYearEnd),
-            'last_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $previousYearStart, $previousYearEnd),
+            'current_month_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentMonthStart, $currentMonthEnd, $displayCurrency),
+            'current_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentYearStart, $currentYearEnd, $displayCurrency),
+            'last_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $previousYearStart, $previousYearEnd, $displayCurrency),
             'next_month_bookings' => Reservation::query()
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
                 ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
@@ -95,7 +101,7 @@ class AdminController extends Controller
             ->limit(8)
             ->get();
 
-        return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals'));
+        return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals', 'displayCurrency'));
     }
 
     public function settings(): View

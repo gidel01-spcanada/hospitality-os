@@ -9,6 +9,16 @@
     <p class="admin-page-description">{{ __('messages.admin.dashboard_overview') }}</p>
 </div>
 
+@if ($user->isEstablishmentManager())
+    <form method="GET" action="{{ route('admin.dashboard') }}" class="currency-display-switcher">
+        <label for="dashboard-display-currency">{{ __('messages.reports.display_currency') }}</label>
+        <select id="dashboard-display-currency" name="display_currency" onchange="this.form.submit()">
+            <option value="local" @selected($displayCurrency === 'local')>{{ __('messages.reports.currency_local') }}</option>
+            <option value="international" @selected($displayCurrency === 'international')>{{ __('messages.reports.currency_international') }}</option>
+        </select>
+    </form>
+@endif
+
 <!-- Quick Stats Grid -->
 @unless ($user->isConcierge())
 <div class="admin-stats-grid">
@@ -161,6 +171,7 @@
                     <span>
                         <strong>{{ $arrival->guest?->full_name ?: ($arrival->email ?: __('messages.imports.anonymous_guest')) }}</strong>
                         <small>{{ $arrival->property?->name }}</small>
+                        <small>{{ \App\Support\DisplayCurrency::reservation($arrival, 'local') }}</small>
                         <x-badge variant="{{ in_array($arrival->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">
                             {{ __('messages.admin.status_' . $arrival->status) }}
                         </x-badge>

@@ -1054,6 +1054,19 @@ body.admin-layout textarea {
     color: var(--color-warning-700);
 }
 
+.currency-display-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+.currency-display-switcher label {
+    font-size: var(--font-sm);
+    font-weight: var(--font-semibold);
+}
+
 .reservation-calendar-override .form-help {
     margin: var(--space-1) 0 0;
     color: inherit;

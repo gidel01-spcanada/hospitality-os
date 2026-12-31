@@ -112,6 +112,24 @@ class AuthAndAdminFlowTest extends TestCase
         $this->assertAuthenticatedAs(User::where('email', 'admin@afrikappart.test')->firstOrFail());
     }
 
+    public function test_admin_dashboard_can_switch_revenue_display_currency(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $admin = User::query()->where('email', 'admin@afrikappart.test')->firstOrFail();
+        $property = \App\Models\Property::query()->firstOrFail();
+        $property->establishment->update([
+            'currency' => 'XOF',
+            'secondary_currency' => 'EUR',
+            'secondary_currency_rate' => 0.002,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['display_currency' => 'international']))
+            ->assertOk()
+            ->assertSee('id="dashboard-display-currency"', false)
+            ->assertSee('value="international" selected', false);
+    }
+
     public function test_concierge_login_redirects_to_the_authenticated_portal(): void
     {
         $concierge = User::factory()->create([
@@ -286,6 +304,7 @@ class AuthAndAdminFlowTest extends TestCase
         $this->actingAs($concierge)
             ->get(route('admin.dashboard'))
             ->assertOk()
+            ->assertSee('100 000 XOF')
             ->assertSee(__('messages.admin.status_confirmed'))
             ->assertSee(route('admin.reservations.index'), false)
             ->assertSee(route('admin.arrivals.index'), false)

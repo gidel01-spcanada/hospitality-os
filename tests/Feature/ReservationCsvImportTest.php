@@ -174,6 +174,42 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee(__('messages.imports.occupancy_vacant'));
     }
 
+    public function test_arrivals_use_local_currency_for_concierge_and_allow_admin_currency_switch(): void
+    {
+        $property = Property::query()->firstOrFail();
+        $property->establishment->update([
+            'currency' => 'XOF',
+            'secondary_currency' => 'EUR',
+            'secondary_currency_rate' => 0.002,
+        ]);
+        $reservation = Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'CURRENCY-ARRIVAL',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'currency-arrival@example.test',
+            'total_amount' => 100000,
+            'price_provided' => true,
+        ]);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@afrikappart.test')->firstOrFail();
+
+        $this->actingAs($concierge)
+            ->get(route('admin.arrivals.index', ['display_currency' => 'international']))
+            ->assertOk()
+            ->assertSee('100 000 XOF')
+            ->assertDontSee('id="arrival-display-currency"', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.arrivals.index', ['display_currency' => 'international']))
+            ->assertOk()
+            ->assertSee('200 EUR')
+            ->assertSee('id="arrival-display-currency"', false);
+    }
+
     public function test_arrivals_page_shows_unconfirmed_status_and_concierge_can_check_in(): void
     {
         $reservation = Reservation::query()->create([

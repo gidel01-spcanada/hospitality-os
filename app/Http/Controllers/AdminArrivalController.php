@@ -14,6 +14,12 @@ class AdminArrivalController extends Controller
     {
         $user = $request->user();
         $tenantId = app(\App\Support\CurrentTenant::class)->id();
+        $displayCurrency = $request->validate([
+            'display_currency' => ['nullable', 'in:local,international'],
+        ])['display_currency'] ?? 'local';
+        if ($user->isConcierge()) {
+            $displayCurrency = 'local';
+        }
         $today = today();
         $end = $today->copy()->addDays(7);
         $occupancyDate = Carbon::parse($request->validate([
@@ -61,6 +67,7 @@ class AdminArrivalController extends Controller
             'departures' => $periods($movements('check_out'), 'check_out'),
             'occupancyDate' => $occupancyDate,
             'occupancyProperties' => $occupancyProperties,
+            'displayCurrency' => $displayCurrency,
         ]);
     }
 }

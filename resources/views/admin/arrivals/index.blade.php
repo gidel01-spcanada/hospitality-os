@@ -45,6 +45,17 @@
     <p class="admin-page-description">{{ __('messages.imports.arrivals_description') }}</p>
 </div>
 
+@if (auth()->user()->isEstablishmentManager())
+    <form method="GET" action="{{ route('admin.arrivals.index') }}" class="currency-display-switcher">
+        <input type="hidden" name="date" value="{{ $occupancyDate->toDateString() }}">
+        <label for="arrival-display-currency">{{ __('messages.reports.display_currency') }}</label>
+        <select id="arrival-display-currency" name="display_currency" onchange="this.form.submit()">
+            <option value="local" @selected($displayCurrency === 'local')>{{ __('messages.reports.currency_local') }}</option>
+            <option value="international" @selected($displayCurrency === 'international')>{{ __('messages.reports.currency_international') }}</option>
+        </select>
+    </form>
+@endif
+
 @if (session('status'))
     <div class="form-alert form-alert-success" role="status">{{ session('status') }}</div>
 @endif
@@ -147,7 +158,7 @@
                                     </td>
                                     <td data-label="{{ __('messages.admin.property') }}">{{ $reservation->property?->name }}</td>
                                     <td data-label="{{ __('messages.imports.stay') }}">{{ $reservation->check_in->translatedFormat('d M') }} → {{ $reservation->check_out->translatedFormat('d M Y') }}<div>{{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</div></td>
-                                    <td data-label="{{ __('messages.imports.price') }}">@include('admin.reservations.partials.price')</td>
+                                    <td data-label="{{ __('messages.imports.price') }}">{{ \App\Support\DisplayCurrency::reservation($reservation, $displayCurrency) }}</td>
                                     <td data-label="{{ __('messages.admin.status') }}"><x-badge variant="{{ $reservation->status === 'confirmed' || $reservation->status === 'checked_in' ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge></td>
                                     <td data-label="{{ __('messages.imports.presence') }}">
                                         @include('admin.reservations.partials.arrival-actions')
