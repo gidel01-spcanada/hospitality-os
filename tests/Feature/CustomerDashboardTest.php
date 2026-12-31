@@ -526,6 +526,37 @@ class CustomerDashboardTest extends TestCase
         $this->assertDatabaseMissing('site_reviews', ['id' => $review->id]);
     }
 
+    public function test_tenant_context_does_not_leak_from_a_concierge_request(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_admin' => true,
+            'tenant_id' => null,
+        ]);
+
+        $this->actingAs($concierge)->get(route('admin.dashboard'))->assertOk();
+        $review = SiteReview::query()->create([
+            'source' => 'booking',
+            'reviewer_name' => 'Global legacy review',
+            'rating' => 5,
+            'is_active' => true,
+            'reviewed_at' => now(),
+        ]);
+
+        $this->assertNull($review->tenant_id);
+        $this->actingAs($admin)
+            ->put(route('admin.reviews.update', $review), [
+                'source' => 'google',
+                'reviewer_name' => 'Global legacy review updated',
+                'rating' => 4,
+                'reviewed_at' => now()->toDateString(),
+                'is_active' => '1',
+            ])
+            ->assertRedirect('/admin/reviews');
+    }
+
     public function test_admin_can_filter_reviews_by_property_source_rating_and_date(): void
     {
         $this->seed(DatabaseSeeder::class);
