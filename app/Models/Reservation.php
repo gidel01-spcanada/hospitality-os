@@ -50,11 +50,13 @@ class Reservation extends Model
         'notes',
         'customer_note',
         'welcome_checklist',
+        'handover_submission_ids',
     ];
 
     protected $casts = [
         'account_setup_deferred' => 'boolean',
         'welcome_checklist' => 'array',
+        'handover_submission_ids' => 'array',
         'check_in' => 'date',
         'check_out' => 'date',
         'subtotal' => 'decimal:2',

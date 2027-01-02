@@ -59,6 +59,58 @@ document.querySelectorAll('[data-copy-fetch-url]').forEach((link) => {
 });
 
 const handoverForm = document.querySelector('[data-concierge-handover-form]');
+const openHandoverQueue = () => new Promise((resolve, reject) => {
+	const request = indexedDB.open('hospitality-handover-queue', 1);
+	request.onupgradeneeded = () => request.result.createObjectStore('submissions', { keyPath: 'submissionId' });
+	request.onsuccess = () => resolve(request.result);
+	request.onerror = () => reject(request.error);
+});
+const handoverQueueAction = async (mode, record = null) => {
+	const database = await openHandoverQueue();
+	return new Promise((resolve, reject) => {
+		const transaction = database.transaction('submissions', mode);
+		const store = transaction.objectStore('submissions');
+		const request = record ? (mode === 'readwrite' ? store.put(record) : store.get(record)) : store.getAll();
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+};
+const deleteHandoverSubmission = async (submissionId) => {
+	const database = await openHandoverQueue();
+	return new Promise((resolve, reject) => {
+		const transaction = database.transaction('submissions', 'readwrite');
+		transaction.objectStore('submissions').delete(submissionId);
+		transaction.oncomplete = resolve;
+		transaction.onerror = () => reject(transaction.error);
+	});
+};
+const submissionToFormData = (submission) => {
+	const data = new FormData();
+	submission.fields.forEach(([name, value]) => data.append(name, value));
+	submission.files.forEach(({ name, file }) => data.append(name, file, file.name));
+	return data;
+};
+const sendHandoverSubmission = async (submission) => {
+	const response = await fetch(submission.url, {
+		method: 'POST',
+		body: submissionToFormData(submission),
+		credentials: 'same-origin',
+		headers: { 'X-Requested-With': 'XMLHttpRequest' },
+	});
+	if (!response.ok || response.redirected && response.status >= 400) throw new Error('sync failed');
+	await deleteHandoverSubmission(submission.submissionId);
+};
+const syncHandoverQueue = async () => {
+	if (!navigator.onLine) return false;
+	const queued = await handoverQueueAction('readonly');
+	for (const submission of queued || []) {
+		try { await sendHandoverSubmission(submission); } catch { return false; }
+	}
+	return true;
+};
+window.addEventListener('online', syncHandoverQueue);
+syncHandoverQueue().catch(() => {});
+
 if (handoverForm) {
 	const draftKey = handoverForm.dataset.draftKey;
 	const draftStatus = handoverForm.querySelector('[data-handover-draft-status]');
@@ -81,7 +133,7 @@ if (handoverForm) {
 
 	const updateConnection = () => {
 		const online = navigator.onLine;
-		if (submitButton) submitButton.disabled = !online;
+		if (submitButton) submitButton.disabled = false;
 		if (submitButton) submitButton.textContent = online ? submitButton.dataset.onlineLabel : submitButton.dataset.offlineLabel;
 		if (connectionStatus) connectionStatus.textContent = online ? '' : handoverForm.dataset.offlineMessage;
 	};
@@ -124,12 +176,38 @@ if (handoverForm) {
 		window.clearTimeout(saveTimer);
 		saveTimer = window.setTimeout(saveDraft, 250);
 	}));
-	handoverForm.addEventListener('submit', () => {
-		if (!navigator.onLine) return;
-		try { localStorage.removeItem(draftKey); } catch {}
-		if (submitButton) {
-			submitButton.disabled = true;
-			submitButton.textContent = submitButton.dataset.uploadingLabel;
+	handoverForm.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (!handoverForm.reportValidity()) return;
+		const formData = new FormData(handoverForm);
+		const submissionId = formData.get('submission_id');
+		const fields = [];
+		const files = [];
+		formData.forEach((value, name) => {
+			if (value instanceof File) files.push({ name, file: value });
+			else fields.push([name, String(value)]);
+		});
+		const submission = { submissionId, url: handoverForm.action, fields, files, createdAt: Date.now() };
+		try {
+			await handoverQueueAction('readwrite', submission);
+			if (submitButton) {
+				submitButton.disabled = true;
+				submitButton.textContent = navigator.onLine ? submitButton.dataset.uploadingLabel : handoverForm.dataset.queuedLabel;
+			}
+			if (connectionStatus && !navigator.onLine) connectionStatus.textContent = handoverForm.dataset.queuedLabel;
+			await sendHandoverSubmission(submission);
+			try { localStorage.removeItem(draftKey); } catch {}
+			window.location.assign('/admin');
+		} catch {
+			if (navigator.onLine) {
+				handoverForm.submit();
+				return;
+			}
+			if (submitButton) {
+				submitButton.disabled = false;
+				submitButton.textContent = handoverForm.dataset.queuedLabel;
+			}
+			if (connectionStatus) connectionStatus.textContent = handoverForm.dataset.queuedLabel;
 		}
 	});
 

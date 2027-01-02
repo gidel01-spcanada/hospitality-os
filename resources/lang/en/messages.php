@@ -559,6 +559,8 @@ return [
         'concierge.offline_waiting' => 'Waiting for connection',
         'concierge.offline_saved' => 'You are offline. Keep this page open; your draft is saved on this device.',
         'concierge.uploading_evidence' => 'Uploading evidence…',
+        'concierge.offline_queued' => 'Saved on this device. It will send automatically when online.',
+        'concierge.syncing_evidence' => 'Reconnecting and sending evidence…',
         'handover.checkin_complete' => 'Guest check-in completed.',
         'handover.checkout_complete' => 'Guest checkout completed.',
         'handover.checkin_already_complete' => 'Check-in is already complete.',

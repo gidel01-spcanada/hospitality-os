@@ -13,12 +13,13 @@
         <div class="concierge-progress"><span>{{ $isCheckIn ? 1 : 1 }}</span><div><i style="width: 12%"></i></div><span>{{ $isCheckIn ? 6 : 5 }}</span></div>
     </header>
 
-    <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}" enctype="multipart/form-data" class="concierge-handover-form" data-concierge-handover-form data-draft-key="concierge-handover-{{ $reservation->id }}-{{ $stage }}" data-draft-saved-label="{{ __('messages.concierge.draft_saved') }}" data-draft-restored-label="{{ __('messages.concierge.draft_restored') }}" data-offline-message="{{ __('messages.concierge.offline_saved') }}">
+    <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}" enctype="multipart/form-data" class="concierge-handover-form" data-concierge-handover-form data-draft-key="concierge-handover-{{ $reservation->id }}-{{ $stage }}" data-draft-saved-label="{{ __('messages.concierge.draft_saved') }}" data-draft-restored-label="{{ __('messages.concierge.draft_restored') }}" data-offline-message="{{ __('messages.concierge.offline_saved') }}" data-queued-label="{{ __('messages.concierge.offline_queued') }}" data-syncing-label="{{ __('messages.concierge.syncing_evidence') }}">
         @csrf
         @method('PATCH')
         <input type="hidden" name="action" value="{{ $isCheckIn ? 'arrived' : 'departed' }}">
         <input type="hidden" name="guided" value="1">
         <input type="hidden" name="return_to_dashboard" value="1">
+        <input type="hidden" name="submission_id" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
         @if ($isCheckIn)
             <section class="concierge-step-card">

@@ -188,6 +188,7 @@ class AdminReservationController extends Controller
         $validated = $request->validate([
             'action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed'],
             'guided' => ['nullable', 'boolean'],
+            'submission_id' => ['nullable', 'uuid'],
             'schedule_cleaning' => ['nullable', 'boolean'],
             'tour_confirmed' => ['sometimes', 'accepted'],
             'departure_review_confirmed' => ['sometimes', 'accepted'],
@@ -207,6 +208,11 @@ class AdminReservationController extends Controller
             'closing_balance_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
         $action = $validated['action'];
+        $submissionId = $validated['submission_id'] ?? null;
+        if ($submissionId && in_array($submissionId, (array) $reservation->handover_submission_ids, true)) {
+            return redirect()->route('admin.dashboard')
+                ->with('status', $action === 'arrived' ? __('messages.handover.checkin_complete') : __('messages.handover.checkout_complete'));
+        }
         if ($request->boolean('guided')) {
             if ($action === 'arrived' && ! $request->boolean('tour_confirmed')) {
                 throw ValidationException::withMessages(['tour_confirmed' => __('messages.concierge.tour_required')]);
@@ -238,11 +244,20 @@ class AdminReservationController extends Controller
                 'undo_arrived' => $reservation->status === 'checked_in' ? 'confirmed' : $reservation->status,
             };
         }
-        DB::transaction(function () use ($reservation, $changes, $action, $validated, $handoverService): void {
-            $reservation->update($changes);
+        DB::transaction(function () use ($reservation, $changes, $action, $validated, $handoverService, $submissionId): void {
+            $locked = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            $submissionIds = (array) $locked->handover_submission_ids;
+            if ($submissionId && in_array($submissionId, $submissionIds, true)) {
+                return;
+            }
+            if ($submissionId) {
+                $submissionIds[] = $submissionId;
+                $submissionIds = array_slice(array_unique($submissionIds), -20);
+            }
+            $locked->update($changes + ['handover_submission_ids' => $submissionIds]);
             if (in_array($action, ['arrived', 'departed'], true)) {
                 $handoverService->capture(
-                    $reservation,
+                    $locked,
                     $action === 'arrived' ? 'arrival' : 'departure',
                     $validated,
                     auth()->id(),

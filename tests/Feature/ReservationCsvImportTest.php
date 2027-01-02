@@ -471,6 +471,37 @@ class ReservationCsvImportTest extends TestCase
         $this->assertSame('completed', $reservation->fresh()->status);
     }
 
+    public function test_repeated_handover_submission_id_is_idempotent(): void
+    {
+        Storage::fake('local');
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'IDEMPOTENT-HANDOVER',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'idempotent@example.test',
+            'total_amount' => 100000,
+        ]);
+        $submissionId = (string) \Illuminate\Support\Str::uuid();
+        $payload = [
+            'action' => 'arrived',
+            'guided' => 1,
+            'submission_id' => $submissionId,
+            'tour_confirmed' => 1,
+            'arrival_meter_reading' => '1000.5',
+            'arrival_meter_photo' => UploadedFile::fake()->image('meter.jpg'),
+        ];
+
+        $this->actingAs($this->concierge)->patch(route('admin.reservations.arrival.update', $reservation), $payload)->assertRedirect();
+        $this->patch(route('admin.reservations.arrival.update', $reservation), $payload)->assertRedirect();
+
+        $this->assertDatabaseCount('reservation_handover_documents', 1);
+        $this->assertSame([$submissionId], $reservation->fresh()->handover_submission_ids);
+    }
+
     public function test_concierge_can_edit_welcome_guide_and_track_reservation_checklist(): void
     {
         $reservation = Reservation::query()->create([

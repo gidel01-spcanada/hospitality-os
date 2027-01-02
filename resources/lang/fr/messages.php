@@ -560,6 +560,8 @@ return [
         'concierge.offline_waiting' => 'En attente de connexion',
         'concierge.offline_saved' => 'Vous êtes hors ligne. Gardez cette page ouverte ; votre brouillon est enregistré sur cet appareil.',
         'concierge.uploading_evidence' => 'Envoi des preuves…',
+        'concierge.offline_queued' => 'Enregistré sur cet appareil. Envoi automatique dès le retour de la connexion.',
+        'concierge.syncing_evidence' => 'Reconnexion et envoi des preuves…',
         'handover.checkin_complete' => 'Arrivée du client terminée.',
         'handover.checkout_complete' => 'Départ du client terminé.',
         'handover.checkin_already_complete' => 'L’arrivée est déjà terminée.',
