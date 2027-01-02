@@ -371,6 +371,38 @@ class CleaningScheduleTest extends TestCase
         ]);
     }
 
+    public function test_concierge_can_copy_and_share_today_cleaning_schedule_without_guest_data(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = Property::query()->firstOrFail();
+        CleaningVisit::query()->create([
+            'property_id' => $property->id,
+            'created_by' => $concierge->id,
+            'assignee_name' => 'Équipe WhatsApp',
+            'scheduled_at' => today()->setTime(11, 0),
+            'duration_minutes' => 90,
+            'status' => 'scheduled',
+            'instructions' => 'Préparer les serviettes.',
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(__('messages.cleaning.copy_schedule'))
+            ->assertSee('wa.me/?text=', false)
+            ->assertSee('Équipe WhatsApp')
+            ->assertDontSee('reservation_ref');
+
+        $this->actingAs($concierge)
+            ->get(route('admin.cleaning.today-text'))
+            ->assertOk()
+            ->assertSee($property->name)
+            ->assertSee('Équipe WhatsApp')
+            ->assertSee('Préparer les serviettes.')
+            ->assertDontSee('reservation_ref');
+    }
+
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void
     {
         $this->travelTo(now()->next(\Carbon\Carbon::WEDNESDAY)->setTime(12, 0));

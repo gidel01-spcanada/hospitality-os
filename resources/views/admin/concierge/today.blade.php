@@ -10,6 +10,18 @@
         </a>
     </header>
 
+    @if ($todayCleaningVisits->isNotEmpty())
+        @php($cleaningShareText = $todayCleaningVisits->map(fn ($visit) => __('messages.cleaning.text_schedule_line', ['time' => $visit->scheduled_at->format('H:i'), 'property' => $visit->property->name, 'assignee' => $visit->assignee_name, 'duration' => $visit->duration_minutes, 'instructions' => filled($visit->instructions) ? ' · ' . $visit->instructions : '']))->prepend(__('messages.cleaning.text_schedule_heading', ['date' => today()->translatedFormat('l d M Y')]))->implode(PHP_EOL))
+        <div class="concierge-cleaning-share">
+            <div>
+                <strong>{{ __('messages.cleaning.today_schedule') }}</strong>
+                <span>{{ trans_choice('messages.cleaning.visit_count', $todayCleaningVisits->count(), ['count' => $todayCleaningVisits->count()]) }}</span>
+            </div>
+            <button type="button" class="btn btn-ghost" data-copy-text="{{ $cleaningShareText }}" data-copy-success="{{ __('messages.cleaning.schedule_copied') }}" data-copy-error="{{ __('messages.cleaning.schedule_copy_failed') }}">{{ __('messages.cleaning.copy_schedule') }}</button>
+            <a class="btn btn-primary whatsapp-action" href="https://wa.me/?text={{ urlencode($cleaningShareText) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.cleaning.share_whatsapp') }}</a>
+        </div>
+    @endif
+
     <div class="concierge-tabs" role="tablist" aria-label="{{ __('messages.concierge.daily_work') }}">
         <button type="button" class="is-active" data-concierge-tab="arrivals">{{ __('messages.concierge.arrivals') }} <span>{{ $todayArrivals->count() }}</span></button>
         <button type="button" data-concierge-tab="departures">{{ __('messages.concierge.departures') }} <span>{{ $todayDepartures->count() }}</span></button>

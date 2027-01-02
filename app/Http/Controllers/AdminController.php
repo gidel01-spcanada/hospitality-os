@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\SiteReview;
 use App\Models\User;
 use App\Models\MessageThread;
+use App\Models\CleaningVisit;
 use App\Support\BrandSettings;
 use App\Support\CurrentTenant;
 use App\Services\ReportingService;
@@ -63,6 +64,13 @@ class AdminController extends Controller
                 ->whereIn('establishment_id', $operationalReservations->pluck('property.establishment_id')->filter()->unique())
                 ->get()
                 ->keyBy(fn (MessageThread $thread) => $thread->customer_id . ':' . $thread->establishment_id);
+            $todayCleaningVisits = CleaningVisit::query()
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($establishment) => $establishment->where('tenant_id', $tenantId)))
+                ->whereDate('scheduled_at', $today->toDateString())
+                ->where('status', '!=', 'cancelled')
+                ->with('property')
+                ->orderBy('scheduled_at')
+                ->get();
 
             return view('admin.dashboard', compact(
                 'user',
@@ -74,6 +82,7 @@ class AdminController extends Controller
                 'todayDepartures',
                 'inHouse',
                 'messageThreads',
+                'todayCleaningVisits',
             ));
         }
 

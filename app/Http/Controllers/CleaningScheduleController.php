@@ -170,6 +170,37 @@ class CleaningScheduleController extends Controller
         ]));
     }
 
+    public function todayText(Request $request): string
+    {
+        $properties = $this->manageableProperties();
+        $date = $request->date('date') ?: today();
+        $visits = CleaningVisit::query()
+            ->whereIn('property_id', $properties->pluck('id'))
+            ->whereDate('scheduled_at', $date->toDateString())
+            ->where('status', '!=', 'cancelled')
+            ->with('property')
+            ->orderBy('scheduled_at')
+            ->get();
+
+        $lines = [
+            __('messages.cleaning.text_schedule_heading', ['date' => $date->translatedFormat('l d M Y')]),
+        ];
+        foreach ($visits as $visit) {
+            $lines[] = __('messages.cleaning.text_schedule_line', [
+                'time' => $visit->scheduled_at->format('H:i'),
+                'property' => $visit->property->name,
+                'assignee' => $visit->assignee_name,
+                'duration' => $visit->duration_minutes,
+                'instructions' => filled($visit->instructions) ? ' · ' . $visit->instructions : '',
+            ]);
+        }
+        if ($visits->isEmpty()) {
+            $lines[] = __('messages.cleaning.no_visits_for_date');
+        }
+
+        return implode(PHP_EOL, $lines);
+    }
+
     public function update(Request $request, CleaningVisit $visit): RedirectResponse
     {
         $this->authorizeVisit($visit);

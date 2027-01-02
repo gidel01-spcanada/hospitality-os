@@ -1016,6 +1016,24 @@ button, input, select {
     justify-content: center;
 }
 
+.concierge-cleaning-share {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0.8rem;
+    padding: 0.8rem;
+    border: 1px solid rgba(15, 91, 76, 0.18);
+    border-radius: 14px;
+    background: #edf7f3;
+}
+
+.concierge-cleaning-share span {
+    display: block;
+    color: var(--afrik-muted);
+    font-size: 0.78rem;
+}
+
 .concierge-inline-cleaning {
     display: contents;
 }
