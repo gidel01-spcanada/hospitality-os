@@ -38,17 +38,36 @@ class AdminController extends Controller
         if ($user->isConcierge()) {
             $today = CarbonImmutable::now()->startOfDay();
             $stats = [];
-            $upcomingArrivals = Reservation::query()
-                ->with(['property', 'guest'])
+            $operationalReservations = Reservation::query()
+                ->with(['property.establishment', 'guest'])
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
-                ->whereIn('status', ['unconfirmed', 'confirmed', 'checked_in'])
-                ->whereDate('check_in', '>=', $today->toDateString())
-                ->whereDate('check_in', '<=', $today->copy()->addDays(7)->toDateString())
+                ->whereNotIn('status', ['cancelled', 'no_show'])
+                ->where(function ($query) use ($today): void {
+                    $query->whereDate('check_in', '<=', $today->addDay()->toDateString())
+                        ->orWhereDate('check_out', '<=', $today->toDateString());
+                })
                 ->orderBy('check_in')
-                ->limit(8)
                 ->get();
+            $todayArrivals = $operationalReservations
+                ->filter(fn (Reservation $reservation) => $reservation->check_in->isSameDay($today) && ! $reservation->arrived_at);
+            $tomorrowArrivals = $operationalReservations
+                ->filter(fn (Reservation $reservation) => $reservation->check_in->isSameDay($today->addDay()) && ! $reservation->arrived_at);
+            $todayDepartures = $operationalReservations
+                ->filter(fn (Reservation $reservation) => $reservation->check_out->isSameDay($today) && $reservation->arrived_at && ! $reservation->departed_at);
+            $inHouse = $operationalReservations
+                ->filter(fn (Reservation $reservation) => $reservation->arrived_at && ! $reservation->departed_at);
+            $upcomingArrivals = $todayArrivals->merge($tomorrowArrivals)->take(8)->values();
 
-            return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals', 'displayCurrency'));
+            return view('admin.dashboard', compact(
+                'user',
+                'stats',
+                'upcomingArrivals',
+                'displayCurrency',
+                'todayArrivals',
+                'tomorrowArrivals',
+                'todayDepartures',
+                'inHouse',
+            ));
         }
 
         $ownedByTenant = fn ($query) => $query->whereHas('establishment', fn ($q) => $q->where('tenant_id', $tenantId));

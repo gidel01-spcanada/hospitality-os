@@ -1,0 +1,52 @@
+<div class="concierge-mobile-home">
+    <header class="concierge-today-header">
+        <div>
+            <span class="concierge-eyebrow">{{ __('messages.concierge.today') }}</span>
+            <h1>{{ __('messages.concierge.greeting', ['name' => \Illuminate\Support\Str::before($user->name, ' ')]) }}</h1>
+            <p>{{ now()->translatedFormat('l d M Y') }}</p>
+        </div>
+        <a class="concierge-search-shortcut" href="{{ route('admin.reservations.index') }}" aria-label="{{ __('messages.admin.search_reservations') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </a>
+    </header>
+
+    <div class="concierge-tabs" role="tablist" aria-label="{{ __('messages.concierge.daily_work') }}">
+        <button type="button" class="is-active" data-concierge-tab="arrivals">{{ __('messages.concierge.arrivals') }} <span>{{ $todayArrivals->count() }}</span></button>
+        <button type="button" data-concierge-tab="departures">{{ __('messages.concierge.departures') }} <span>{{ $todayDepartures->count() }}</span></button>
+        <button type="button" data-concierge-tab="tomorrow">{{ __('messages.imports.tomorrow') }} <span>{{ $tomorrowArrivals->count() }}</span></button>
+    </div>
+
+    @foreach (['arrivals' => $todayArrivals, 'departures' => $todayDepartures, 'tomorrow' => $tomorrowArrivals] as $tab => $reservations)
+        <section class="concierge-task-panel {{ $tab === 'arrivals' ? 'is-active' : '' }}" data-concierge-panel="{{ $tab }}">
+            @forelse ($reservations as $reservation)
+                @php($isCheckout = $tab === 'departures')
+                <article class="concierge-task-card">
+                    <div class="concierge-task-heading">
+                        <div>
+                            <span class="concierge-task-time">{{ ($isCheckout ? $reservation->check_out : $reservation->check_in)->translatedFormat('d M') }}</span>
+                            <h2>{{ $reservation->guest?->full_name ?: ($reservation->email ?: __('messages.imports.anonymous_guest')) }}</h2>
+                            <p>{{ $reservation->property?->name }} · {{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</p>
+                        </div>
+                        <x-badge variant="{{ in_array($reservation->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge>
+                    </div>
+                    <div class="concierge-task-meta">
+                        <span>{{ \App\Support\DisplayCurrency::reservation($reservation, 'local') }}</span>
+                        <span>{{ $reservation->reservation_ref }}</span>
+                    </div>
+                    <div class="concierge-task-actions">
+                        @if ($reservation->guest?->phone)
+                            <a class="btn btn-ghost concierge-icon-action" href="tel:{{ preg_replace('/[^0-9+]/', '', $reservation->guest->phone) }}" aria-label="{{ __('messages.admin.phone') }}">☎</a>
+                            <a class="btn btn-ghost concierge-icon-action whatsapp-action" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}" target="_blank" rel="noopener" aria-label="{{ __('messages.admin.contact_whatsapp') }}"><x-social-icon network="whatsapp" /></a>
+                        @endif
+                        <a class="btn btn-ghost" href="{{ route('admin.reservations.show', $reservation) }}">{{ __('messages.admin.view') }}</a>
+                        <a class="btn btn-primary concierge-primary-action" href="{{ route('admin.reservations.handover', [$reservation, $isCheckout ? 'check-out' : 'check-in']) }}">{{ $isCheckout ? __('messages.concierge.start_checkout') : __('messages.concierge.start_checkin') }}</a>
+                    </div>
+                </article>
+            @empty
+                <div class="concierge-empty">
+                    <strong>{{ $tab === 'departures' ? __('messages.concierge.no_departures') : __('messages.concierge.no_arrivals') }}</strong>
+                </div>
+            @endforelse
+        </section>
+    @endforeach
+</div>

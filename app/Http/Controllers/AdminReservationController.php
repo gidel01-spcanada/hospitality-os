@@ -237,7 +237,23 @@ class AdminReservationController extends Controller
             }
         });
 
-        return back()->with('status', __('messages.imports.arrival_saved'));
+        return $request->boolean('return_to_dashboard')
+            ? redirect()->route('admin.dashboard')->with('status', $action === 'arrived' ? __('messages.handover.checkin_complete') : __('messages.handover.checkout_complete'))
+            : back()->with('status', __('messages.imports.arrival_saved'));
+    }
+
+    public function handover(Reservation $reservation, string $stage): View
+    {
+        $this->ownedReservation($reservation);
+        abort_unless(in_array($stage, ['check-in', 'check-out'], true), 404);
+        if ($stage === 'check-in') {
+            abort_if($reservation->arrived_at, 409, __('messages.handover.checkin_already_complete'));
+        } else {
+            abort_unless($reservation->arrived_at && ! $reservation->departed_at, 409, __('messages.handover.checkout_unavailable'));
+        }
+        $reservation->load(['property.establishment', 'guest', 'user', 'handoverDocuments.capturedBy']);
+
+        return view('admin.reservations.handover', compact('reservation', 'stage'));
     }
 
     public function handoverDocument(

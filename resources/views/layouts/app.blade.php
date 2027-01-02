@@ -282,5 +282,14 @@
         @endunless
         @include('partials.confirm-dialog')
         @stack('scripts')
+            @if ($isPortalStaff && auth()->user()->isConcierge())
+                <nav class="concierge-bottom-nav" aria-label="{{ __('messages.concierge.mobile_navigation') }}">
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}"><span>⌂</span>{{ __('messages.concierge.today') }}</a>
+                    <a href="{{ route('admin.reservations.index') }}" class="{{ request()->routeIs('admin.reservations.*', 'admin.bookings.*') ? 'is-active' : '' }}"><span>▤</span>{{ __('messages.admin.reservations') }}</a>
+                    <a href="{{ route('admin.reservations.index') }}" class="concierge-nav-search"><span>⌕</span>{{ __('messages.admin.search') }}</a>
+                    <a href="{{ route('admin.messages.index') }}" class="{{ request()->routeIs('admin.messages.*') ? 'is-active' : '' }}"><span>✉</span>{{ __('messages.messages.title') }}</a>
+                    <a href="{{ route('admin.cleaning.index') }}" class="{{ request()->routeIs('admin.cleaning.*') ? 'is-active' : '' }}"><span>✓</span>{{ __('messages.cleaning.title') }}</a>
+                </nav>
+            @endif
     </body>
 </html>

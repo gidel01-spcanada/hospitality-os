@@ -25,6 +25,15 @@ document.querySelectorAll('[data-secret-reveal]').forEach((button) => {
 	});
 });
 
+document.querySelectorAll('[data-concierge-tab]').forEach((tab) => {
+	tab.addEventListener('click', () => {
+		const selected = tab.dataset.conciergeTab;
+		document.querySelectorAll('[data-concierge-tab]').forEach((item) => item.classList.toggle('is-active', item === tab));
+		document.querySelectorAll('[data-concierge-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.conciergePanel === selected));
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	});
+});
+
 const loadAnalytics = () => {
 	if (analyticsReady || !analyticsConfig) return;
 	analyticsReady = true;

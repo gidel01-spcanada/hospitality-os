@@ -884,6 +884,280 @@ button, input, select {
     color: #1f9d55;
 }
 
+.concierge-mobile-home {
+    padding-bottom: 1rem;
+}
+
+.concierge-today-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.concierge-today-header h1,
+.concierge-today-header p {
+    margin: 0;
+}
+
+.concierge-eyebrow {
+    color: var(--afrik-emerald);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.concierge-search-shortcut {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--afrik-emerald);
+    color: white;
+}
+
+.concierge-search-shortcut svg {
+    width: 24px;
+}
+
+.concierge-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 0.5rem 0;
+    background: var(--afrik-bg);
+}
+
+.concierge-tabs button {
+    min-height: 46px;
+    border: 1px solid var(--afrik-line);
+    border-radius: 999px;
+    background: white;
+    color: var(--afrik-text);
+    font-weight: 700;
+}
+
+.concierge-tabs button.is-active {
+    border-color: var(--afrik-emerald);
+    background: var(--afrik-emerald);
+    color: white;
+}
+
+.concierge-tabs span {
+    margin-left: 0.25rem;
+}
+
+.concierge-task-panel {
+    display: none;
+}
+
+.concierge-task-panel.is-active {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.concierge-task-card {
+    padding: 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.15);
+    border-radius: 18px;
+    background: white;
+    box-shadow: 0 10px 26px rgba(20, 29, 32, 0.08);
+}
+
+.concierge-task-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.concierge-task-heading h2 {
+    margin: 0.15rem 0;
+    font-size: 1.08rem;
+}
+
+.concierge-task-heading p,
+.concierge-task-meta {
+    margin: 0;
+    color: var(--afrik-muted);
+    font-size: 0.86rem;
+}
+
+.concierge-task-time {
+    color: var(--afrik-emerald);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.concierge-task-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+}
+
+.concierge-task-actions {
+    display: grid;
+    grid-template-columns: 48px 48px minmax(0, 1fr);
+    gap: 0.5rem;
+}
+
+.concierge-task-actions > .btn {
+    min-height: 48px;
+    justify-content: center;
+}
+
+.concierge-task-actions .concierge-primary-action {
+    grid-column: 1 / -1;
+}
+
+.concierge-icon-action {
+    padding: 0;
+}
+
+.concierge-empty {
+    padding: 2rem 1rem;
+    border: 1px dashed var(--afrik-line);
+    border-radius: 16px;
+    background: white;
+    text-align: center;
+}
+
+.concierge-bottom-nav {
+    display: none;
+}
+
+.concierge-handover-page {
+    max-width: 720px;
+    padding: 1rem 1rem 7rem;
+}
+
+.concierge-handover-back {
+    color: var(--afrik-emerald);
+    font-weight: 700;
+}
+
+.concierge-handover-header {
+    margin: 1rem 0 1.25rem;
+}
+
+.concierge-handover-header h1,
+.concierge-handover-header p {
+    margin: 0.25rem 0;
+}
+
+.concierge-progress {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.65rem;
+    margin-top: 0.75rem;
+    font-weight: 800;
+}
+
+.concierge-progress > div {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #dce5e2;
+}
+
+.concierge-progress i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--afrik-emerald);
+}
+
+.concierge-handover-form {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.concierge-step-card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.15);
+    border-radius: 18px;
+    background: white;
+    box-shadow: 0 8px 22px rgba(20, 29, 32, 0.06);
+}
+
+.concierge-step-card > label,
+.concierge-step-card > code {
+    grid-column: 2;
+}
+
+.concierge-step-card label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.concierge-step-card input,
+.concierge-step-card select {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid rgba(19, 31, 35, 0.22);
+    border-radius: 10px;
+    padding: 0.65rem;
+    background: white;
+    font-size: 16px;
+}
+
+.concierge-step-card h2,
+.concierge-step-card p {
+    margin: 0 0 0.35rem;
+}
+
+.concierge-step-number {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--afrik-header-sage);
+    color: var(--afrik-emerald-strong);
+    font-weight: 900;
+}
+
+.concierge-confirm-check {
+    grid-template-columns: 24px 1fr;
+    align-items: center;
+}
+
+.concierge-confirm-check input {
+    width: 24px;
+    min-height: 24px;
+}
+
+.concierge-sticky-submit {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 30;
+    padding: 0.5rem;
+    border-radius: 14px;
+    background: rgba(246, 243, 236, 0.94);
+    box-shadow: 0 -4px 22px rgba(20, 29, 32, 0.12);
+    backdrop-filter: blur(10px);
+}
+
+.concierge-sticky-submit .btn {
+    min-height: 52px;
+}
+
 .global-reservation-search {
     display: flex;
     align-items: stretch;
@@ -1828,6 +2102,48 @@ body.has-account-portal :focus-visible {
 
     .portal-sidebar.is-open {
         display: block;
+    }
+
+    .concierge-bottom-nav {
+        position: fixed;
+        z-index: 80;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        padding: 0.4rem max(0.5rem, env(safe-area-inset-right)) max(0.4rem, env(safe-area-inset-bottom));
+        border-top: 1px solid rgba(15, 91, 76, 0.18);
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: 0 -5px 22px rgba(20, 29, 32, 0.1);
+        backdrop-filter: blur(12px);
+    }
+
+    .concierge-bottom-nav a {
+        display: grid;
+        min-height: 52px;
+        place-items: center;
+        color: var(--afrik-muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .concierge-bottom-nav a span {
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+
+    .concierge-bottom-nav a.is-active {
+        color: var(--afrik-emerald);
+    }
+
+    body.has-account-portal:has(.concierge-bottom-nav) {
+        padding-bottom: 76px;
+    }
+
+    .concierge-sticky-submit {
+        bottom: 82px;
     }
 }
 

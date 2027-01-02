@@ -1,0 +1,83 @@
+@php($isCheckIn = $stage === 'check-in')
+@extends('layouts.app')
+
+@section('title', ($isCheckIn ? __('messages.handover.arrival_capture') : __('messages.handover.departure_capture')) . ' · ' . $reservation->reservation_ref)
+
+@section('content')
+<div class="container concierge-handover-page">
+    <a class="concierge-handover-back" href="{{ route('admin.dashboard') }}">← {{ __('messages.concierge.back_today') }}</a>
+    <header class="concierge-handover-header">
+        <span>{{ $reservation->property?->name }}</span>
+        <h1>{{ $isCheckIn ? __('messages.concierge.checkin_title') : __('messages.concierge.checkout_title') }}</h1>
+        <p>{{ $reservation->guest?->full_name ?: $reservation->email }} · {{ $reservation->reservation_ref }}</p>
+        <div class="concierge-progress"><span>{{ $isCheckIn ? 1 : 1 }}</span><div><i style="width: 12%"></i></div><span>{{ $isCheckIn ? 6 : 5 }}</span></div>
+    </header>
+
+    <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}" enctype="multipart/form-data" class="concierge-handover-form">
+        @csrf
+        @method('PATCH')
+        <input type="hidden" name="action" value="{{ $isCheckIn ? 'arrived' : 'departed' }}">
+        <input type="hidden" name="return_to_dashboard" value="1">
+
+        @if ($isCheckIn)
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">1</span>
+                <div><h2>{{ __('messages.concierge.verify_guest') }}</h2><p>{{ __('messages.welcome_guide.card_2_body') }}</p></div>
+                <label>{{ __('messages.handover.customer_ids') }}<input name="customer_id_photos[]" type="file" accept="image/*" capture="environment" multiple></label>
+            </section>
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">2</span>
+                <div><h2>{{ __('messages.concierge.contract_payment') }}</h2><p>{{ __('messages.welcome_guide.card_3_body') }}</p></div>
+                <label>{{ __('messages.handover.signed_contract') }}<input name="signed_contract_photo" type="file" accept="image/*" capture="environment"></label>
+                <label>{{ __('messages.handover.payment_type') }}<select name="arrival_payment_type"><option value="deposit">{{ __('messages.handover.deposit') }}</option><option value="payment">{{ __('messages.handover.payment') }}</option></select></label>
+                <label>{{ __('messages.handover.payment_amount') }} ({{ $reservation->currency }})<input name="arrival_payment_amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+                <label>{{ __('messages.handover.payment_photo') }}<input name="arrival_payment_photo" type="file" accept="image/*" capture="environment"></label>
+            </section>
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">3</span>
+                <div><h2>{{ __('messages.concierge.arrival_meter') }}</h2><p>{{ __('messages.welcome_guide.card_4_body') }}</p></div>
+                <label>{{ __('messages.handover.meter_reading') }}<input name="arrival_meter_reading" type="text" inputmode="decimal" maxlength="50"></label>
+                <label>{{ __('messages.handover.meter_photo') }}<input name="arrival_meter_photo" type="file" accept="image/*" capture="environment"></label>
+            </section>
+            <section class="concierge-step-card concierge-review-card">
+                <span class="concierge-step-number">4</span>
+                <div><h2>{{ __('messages.concierge.apartment_tour') }}</h2><p>{{ __('messages.welcome_guide.card_5_body') }}</p></div>
+                <label class="concierge-confirm-check"><input type="checkbox" required> <span>{{ __('messages.concierge.tour_confirmed') }}</span></label>
+            </section>
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">5</span>
+                <div><h2>{{ __('messages.admin.wifi_configuration') }}</h2><p>{{ $reservation->property?->wifi_ssid ?: __('messages.concierge.no_wifi') }}</p></div>
+                @if ($reservation->property?->wifi_ssid)<code>{{ $reservation->property->wifi_password }}</code>@endif
+            </section>
+        @else
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">1</span>
+                <div><h2>{{ __('messages.concierge.departure_meter') }}</h2></div>
+                <label>{{ __('messages.handover.meter_reading') }}<input name="departure_meter_reading" type="text" inputmode="decimal" maxlength="50"></label>
+                <label>{{ __('messages.handover.meter_photo') }}<input name="departure_meter_photo" type="file" accept="image/*" capture="environment"></label>
+            </section>
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">2</span>
+                <div><h2>{{ __('messages.handover.electricity_amount') }}</h2></div>
+                <label>{{ __('messages.handover.electricity_amount') }} ({{ $reservation->currency }})<input name="electricity_amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+                <label>{{ __('messages.handover.electricity_photo') }}<input name="electricity_photo" type="file" accept="image/*" capture="environment"></label>
+            </section>
+            <section class="concierge-step-card">
+                <span class="concierge-step-number">3</span>
+                <div><h2>{{ __('messages.handover.closing_balance_amount') }}</h2></div>
+                <label>{{ __('messages.handover.closing_balance_amount') }} ({{ $reservation->currency }})<input name="closing_balance_amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+                <label>{{ __('messages.handover.closing_balance_photo') }}<input name="closing_balance_photo" type="file" accept="image/*" capture="environment"></label>
+            </section>
+            <section class="concierge-step-card concierge-review-card">
+                <span class="concierge-step-number">4</span>
+                <div><h2>{{ __('messages.concierge.departure_review') }}</h2><p>{{ __('messages.concierge.departure_review_help') }}</p></div>
+                <label class="concierge-confirm-check"><input type="checkbox" required> <span>{{ __('messages.concierge.departure_confirmed') }}</span></label>
+            </section>
+        @endif
+
+        <div class="concierge-sticky-submit">
+            <button type="submit" class="btn btn-primary btn-full">{{ $isCheckIn ? __('messages.concierge.complete_checkin') : __('messages.concierge.complete_checkout') }}</button>
+        </div>
+    </form>
+</div>
+@endsection

@@ -3,6 +3,9 @@
 @section('title', __('messages.admin.dashboard'))
 
 @section('content')
+@if ($user->isConcierge())
+    @include('admin.concierge.today')
+@else
 <!-- Admin Page Header -->
 <div class="admin-page-header">
     <h1 class="admin-page-title">{{ __('messages.admin.dashboard') }}</h1>
@@ -239,4 +242,6 @@
 
     </div>
 </div>
+@endif
+
 @endsection

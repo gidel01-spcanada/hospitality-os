@@ -420,6 +420,47 @@ class ReservationCsvImportTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_concierge_uses_guided_mobile_checkin_and_checkout(): void
+    {
+        Storage::fake('local');
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'MOBILE-HANDOVER',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'mobile-handover@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.reservations.handover', [$reservation, 'check-in']))
+            ->assertOk()
+            ->assertSee(__('messages.concierge.checkin_title'))
+            ->assertSee('concierge-step-card', false)
+            ->assertSee('concierge-sticky-submit', false);
+
+        $this->patch(route('admin.reservations.arrival.update', $reservation), [
+            'action' => 'arrived',
+            'return_to_dashboard' => 1,
+            'arrival_meter_reading' => '00420.5',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.reservations.handover', [$reservation, 'check-out']))
+            ->assertOk()
+            ->assertSee(__('messages.concierge.checkout_title'));
+
+        $this->patch(route('admin.reservations.arrival.update', $reservation), [
+            'action' => 'departed',
+            'return_to_dashboard' => 1,
+            'departure_meter_reading' => '00460.5',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertSame('completed', $reservation->fresh()->status);
+    }
+
     public function test_concierge_can_edit_welcome_guide_and_track_reservation_checklist(): void
     {
         $reservation = Reservation::query()->create([
