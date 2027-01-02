@@ -9,6 +9,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         </a>
     </header>
+    @if ($user->isEstablishmentManager())
+        <form method="POST" action="{{ route('admin.concierge-mode.toggle') }}" class="concierge-mode-exit">
+            @csrf
+            <button type="submit" class="btn btn-ghost btn-small">{{ __('messages.concierge.exit_mode') }}</button>
+        </form>
+    @endif
 
     @if ($todayCleaningVisits->isNotEmpty())
         @php($cleaningShareText = $todayCleaningVisits->map(fn ($visit) => __('messages.cleaning.text_schedule_line', ['time' => $visit->scheduled_at->format('H:i'), 'property' => $visit->property->name, 'assignee' => $visit->assignee_name, 'duration' => $visit->duration_minutes, 'instructions' => filled($visit->instructions) ? ' · ' . $visit->instructions : '']))->prepend(__('messages.cleaning.text_schedule_heading', ['date' => today()->translatedFormat('l d M Y')]))->implode(PHP_EOL))

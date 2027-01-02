@@ -504,6 +504,8 @@ return [
         'admin.wifi_show_password' => 'Show Wi-Fi password',
         'admin.wifi_hide_password' => 'Hide Wi-Fi password',
         'concierge.today' => 'Today',
+        'concierge.enter_mode' => 'Open concierge mode',
+        'concierge.exit_mode' => 'Exit concierge mode',
         'concierge.greeting' => 'Hello, :name',
         'concierge.daily_work' => 'Daily concierge work',
         'concierge.arrivals' => 'Arrivals',

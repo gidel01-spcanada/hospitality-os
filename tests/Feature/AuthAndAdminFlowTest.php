@@ -130,6 +130,34 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee('value="international" selected', false);
     }
 
+    public function test_admin_and_host_can_enter_and_exit_concierge_mode_without_losing_permissions(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $property = \App\Models\Property::query()->firstOrFail();
+        foreach ([
+            User::query()->where('email', 'admin@afrikappart.test')->firstOrFail(),
+            User::query()->where('email', 'host@afrikappart.test')->firstOrFail(),
+        ] as $staff) {
+            $this->actingAs($staff)
+                ->post(route('admin.concierge-mode.toggle'))
+                ->assertRedirect(route('admin.dashboard'));
+
+            $this->assertTrue(session('concierge_mode'));
+            $this->get(route('admin.dashboard'))
+                ->assertOk()
+                ->assertSee('concierge-mobile-home', false)
+                ->assertSee(__('messages.concierge.exit_mode'));
+
+            $this->post(route('admin.concierge-mode.toggle'))
+                ->assertRedirect(route('admin.dashboard'));
+            $this->assertFalse(session('concierge_mode'));
+            $this->get(route('admin.dashboard'))
+                ->assertOk()
+                ->assertDontSee('concierge-mobile-home', false)
+                ->assertSee(__('messages.concierge.enter_mode'));
+        }
+    }
+
     public function test_concierge_login_redirects_to_the_authenticated_portal(): void
     {
         $concierge = User::factory()->create([

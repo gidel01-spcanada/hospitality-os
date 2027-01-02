@@ -888,6 +888,25 @@ button, input, select {
     padding-bottom: 1rem;
 }
 
+.concierge-mode-exit {
+    margin: -0.5rem 0 0.75rem;
+    text-align: right;
+}
+
+.portal-mode-toggle {
+    padding: 0.25rem 0 0.75rem;
+}
+
+.portal-mode-toggle button {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid rgba(15, 91, 76, 0.2);
+    border-radius: 10px;
+    background: #edf7f3;
+    color: var(--afrik-emerald);
+    font-weight: 800;
+}
+
 .concierge-today-header {
     display: flex;
     align-items: center;

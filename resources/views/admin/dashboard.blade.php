@@ -3,13 +3,19 @@
 @section('title', __('messages.admin.dashboard'))
 
 @section('content')
-@if ($user->isConcierge())
+@if ($user->isConciergeMode())
     @include('admin.concierge.today')
 @else
 <!-- Admin Page Header -->
 <div class="admin-page-header">
     <h1 class="admin-page-title">{{ __('messages.admin.dashboard') }}</h1>
     <p class="admin-page-description">{{ __('messages.admin.dashboard_overview') }}</p>
+    @if ($user->isEstablishmentManager())
+        <form method="POST" action="{{ route('admin.concierge-mode.toggle') }}">
+            @csrf
+            <button type="submit" class="btn btn-primary">{{ __('messages.concierge.enter_mode') }}</button>
+        </form>
+    @endif
 </div>
 
 @if ($user->isEstablishmentManager())
@@ -23,7 +29,7 @@
 @endif
 
 <!-- Quick Stats Grid -->
-@unless ($user->isConcierge())
+@unless ($user->isConciergeMode())
 <div class="admin-stats-grid">
     <x-card variant="elevated">
         <div class="stat-card">

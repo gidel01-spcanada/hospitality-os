@@ -103,6 +103,11 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === 'concierge';
     }
 
+    public function isConciergeMode(): bool
+    {
+        return $this->isConcierge() || (bool) session('concierge_mode');
+    }
+
     public function isHost(): bool
     {
         return $this->role === 'host';

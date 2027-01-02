@@ -155,6 +155,7 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
 
     Route::middleware('reservation-staff')->group(function () {
         Route::get('/admin', [AdminController::class, 'index'])->name('admin.dashboard');
+        Route::post('/admin/concierge-mode', [AdminController::class, 'toggleConciergeMode'])->name('admin.concierge-mode.toggle');
         Route::get('/admin/reservations', [AdminReservationController::class, 'index'])->name('admin.reservations.index');
         Route::get('/admin/reservations/create', [AdminReservationController::class, 'create'])->name('admin.reservations.create');
         Route::post('/admin/reservations', [AdminReservationController::class, 'store'])->name('admin.reservations.store');

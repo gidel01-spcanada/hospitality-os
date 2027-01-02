@@ -438,7 +438,7 @@ class AdminReservationController extends Controller
         $reservation->load(['property.establishment', 'guest', 'user', 'priceLines', 'paymentAttempts', 'receipts', 'internalNotes.user', 'handoverDocuments.capturedBy']);
         $customerThread = $this->ensureCustomerThread($reservation);
         $overview = \App\Support\ReservationAdminOverview::make($reservation);
-        if (auth()->user()?->isConcierge()) {
+        if (auth()->user()?->isConciergeMode()) {
             $overview['timeline'] = collect($overview['timeline'])
                 ->reject(fn ($event) => in_array($event['type'], ['payment', 'proof', 'refund', 'receipt'], true))
                 ->values();

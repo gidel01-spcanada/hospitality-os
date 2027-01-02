@@ -17,7 +17,7 @@ class AdminArrivalController extends Controller
         $displayCurrency = $request->validate([
             'display_currency' => ['nullable', 'in:local,international'],
         ])['display_currency'] ?? 'local';
-        if ($user->isConcierge()) {
+        if ($user->isConciergeMode()) {
             $displayCurrency = 'local';
         }
         $today = today();

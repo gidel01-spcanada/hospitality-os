@@ -5,6 +5,12 @@
         <strong>{{ __('messages.admin.' . $portalUser->role) }}</strong>
     </div>
     <nav aria-label="{{ __('messages.account.navigation') }}">
+            @if ($portalUser->isEstablishmentManager())
+                <form method="POST" action="{{ route('admin.concierge-mode.toggle') }}" class="portal-mode-toggle">
+                    @csrf
+                    <button type="submit">{{ $portalUser->isConciergeMode() ? __('messages.concierge.exit_mode') : __('messages.concierge.enter_mode') }}</button>
+                </form>
+            @endif
         @if ($portalUser->role === 'customer')
             <a href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard', 'dashboard.reservations.*')) aria-current="page" @endif>
                 {{ __('messages.dashboard.reservations') }}

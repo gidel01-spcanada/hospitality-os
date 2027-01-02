@@ -282,7 +282,7 @@
         @endunless
         @include('partials.confirm-dialog')
         @stack('scripts')
-            @if ($isPortalStaff && auth()->user()->isConcierge())
+            @if ($isPortalStaff && auth()->user()->isConciergeMode())
                 <nav class="concierge-bottom-nav" aria-label="{{ __('messages.concierge.mobile_navigation') }}">
                     <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}"><span>⌂</span>{{ __('messages.concierge.today') }}</a>
                     <a href="{{ route('admin.reservations.index') }}" class="{{ request()->routeIs('admin.reservations.*', 'admin.bookings.*') ? 'is-active' : '' }}"><span>▤</span>{{ __('messages.admin.reservations') }}</a>

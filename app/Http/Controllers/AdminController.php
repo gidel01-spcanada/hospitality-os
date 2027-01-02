@@ -28,7 +28,7 @@ class AdminController extends Controller
         $displayCurrency = request()->validate([
             'display_currency' => ['nullable', 'in:local,international'],
         ])['display_currency'] ?? 'local';
-        if ($user?->isConcierge()) {
+        if ($user?->isConciergeMode()) {
             $displayCurrency = 'local';
         }
 
@@ -37,7 +37,7 @@ class AdminController extends Controller
         // Property, Reservation, and User have no tenant_id of their own, so they're
         // filtered here through their establishment (or directly, for users).
         $tenantId = app(CurrentTenant::class)->id();
-        if ($user->isConcierge()) {
+        if ($user->isConciergeMode()) {
             $today = CarbonImmutable::now()->startOfDay();
             $stats = [];
             $operationalReservations = Reservation::query()
@@ -137,6 +137,20 @@ class AdminController extends Controller
             ->get();
 
         return view('admin.dashboard', compact('user', 'stats', 'upcomingArrivals', 'displayCurrency'));
+    }
+
+    public function toggleConciergeMode(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user?->isConcierge() || $user?->isEstablishmentManager(), 403);
+
+        if ($user->isConcierge()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        $request->session()->put('concierge_mode', ! (bool) $request->session()->get('concierge_mode', false));
+
+        return redirect()->route('admin.dashboard');
     }
 
     public function settings(): View
