@@ -288,6 +288,89 @@ class CleaningScheduleTest extends TestCase
             ->assertSee('cleaning-visit-actions', false);
     }
 
+    public function test_concierge_can_schedule_multiple_same_day_cleanings_in_one_route(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $properties = Property::query()->take(3)->get();
+        $reservations = $properties->map(fn (Property $property, $index) => Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'QUICK-CLEAN-' . ($index + 1),
+            'status' => 'confirmed',
+            'check_in' => today()->addDay(),
+            'check_out' => today()->addDays(3),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'quick-clean-' . ($index + 1) . '@example.test',
+            'total_amount' => 100000,
+        ]));
+
+        $this->actingAs($concierge)
+            ->post(route('admin.cleaning.quick-schedule'), [
+                'reservation_ids' => $reservations->pluck('id')->all(),
+                'timing' => 'before_checkin',
+                'assignee_name' => 'Équipe route',
+                'duration_minutes' => 90,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('messages.cleaning.quick_scheduled', ['created' => 3, 'skipped' => 0]));
+
+        $visits = CleaningVisit::query()->where('assignee_name', 'Équipe route')->orderBy('scheduled_at')->get();
+        $this->assertCount(3, $visits);
+        foreach ($visits->slice(1)->values() as $index => $visit) {
+            $this->assertTrue($visit->scheduled_at->gte($visits[$index]->scheduled_at->copy()->addMinutes(90)));
+        }
+
+        $this->actingAs($concierge)
+            ->post(route('admin.cleaning.quick-schedule'), [
+                'reservation_ids' => $reservations->pluck('id')->all(),
+                'timing' => 'before_checkin',
+                'assignee_name' => 'Équipe route',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('messages.cleaning.quick_scheduled', ['created' => 0, 'skipped' => 3]));
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(route('admin.cleaning.quick-schedule'), false)
+            ->assertSee(__('messages.cleaning.quick_schedule_one'));
+    }
+
+    public function test_mobile_handover_can_schedule_cleaning_during_checkout(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = Property::query()->firstOrFail();
+        $reservation = Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'CHECKOUT-CLEAN',
+            'status' => 'checked_in',
+            'check_in' => today()->subDay(),
+            'check_out' => today(),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'checkout-clean@example.test',
+            'total_amount' => 100000,
+            'arrived_at' => now()->subDay(),
+            'arrived_by' => $concierge->id,
+        ]);
+
+        $this->actingAs($concierge)
+            ->patch(route('admin.reservations.arrival.update', $reservation), [
+                'action' => 'departed',
+                'guided' => 1,
+                'departure_review_confirmed' => 1,
+                'schedule_cleaning' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('cleaning_visits', [
+            'reservation_id' => $reservation->id,
+            'status' => 'scheduled',
+        ]);
+    }
+
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void
     {
         $this->travelTo(now()->next(\Carbon\Carbon::WEDNESDAY)->setTime(12, 0));

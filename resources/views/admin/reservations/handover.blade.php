@@ -76,6 +76,11 @@
             </section>
         @endif
 
+        <label class="concierge-auto-cleaning">
+            <input type="checkbox" name="schedule_cleaning" value="1" checked>
+            <span>{{ $isCheckIn ? __('messages.cleaning.schedule_before_checkin') : __('messages.cleaning.schedule_after_checkout') }}</span>
+        </label>
+
         <section class="concierge-evidence-summary" data-evidence-summary>
             <strong>{{ __('messages.concierge.evidence_summary') }}</strong>
             <span data-evidence-summary-text>{{ __('messages.concierge.evidence_pending') }}</span>

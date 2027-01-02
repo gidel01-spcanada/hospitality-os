@@ -1016,6 +1016,37 @@ button, input, select {
     justify-content: center;
 }
 
+.concierge-inline-cleaning {
+    display: contents;
+}
+
+.concierge-batch-cleaning {
+    position: sticky;
+    top: 0;
+    z-index: 19;
+    margin: 0.5rem 0 0.8rem;
+    padding: 0.45rem;
+    border-radius: 14px;
+    background: rgba(246, 243, 236, 0.94);
+    backdrop-filter: blur(10px);
+}
+
+.concierge-auto-cleaning {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.18);
+    border-radius: 14px;
+    background: white;
+    font-weight: 700;
+}
+
+.concierge-auto-cleaning input {
+    width: 22px;
+    height: 22px;
+}
+
 .recent-search-chips,
 .concierge-recent-searches {
     display: flex;

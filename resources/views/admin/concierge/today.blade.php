@@ -16,6 +16,23 @@
         <button type="button" data-concierge-tab="tomorrow">{{ __('messages.imports.tomorrow') }} <span>{{ $tomorrowArrivals->count() }}</span></button>
     </div>
 
+    @if ($todayArrivals->isNotEmpty())
+        <form method="POST" action="{{ route('admin.cleaning.quick-schedule') }}" class="concierge-batch-cleaning">
+            @csrf
+            <input type="hidden" name="timing" value="before_checkin">
+            @foreach ($todayArrivals as $reservation)<input type="hidden" name="reservation_ids[]" value="{{ $reservation->id }}">@endforeach
+            <button type="submit" class="btn btn-primary btn-full">{{ trans_choice('messages.cleaning.quick_batch_before_checkin', $todayArrivals->count(), ['count' => $todayArrivals->count()]) }}</button>
+        </form>
+    @endif
+    @if ($todayDepartures->isNotEmpty())
+        <form method="POST" action="{{ route('admin.cleaning.quick-schedule') }}" class="concierge-batch-cleaning">
+            @csrf
+            <input type="hidden" name="timing" value="after_checkout">
+            @foreach ($todayDepartures as $reservation)<input type="hidden" name="reservation_ids[]" value="{{ $reservation->id }}">@endforeach
+            <button type="submit" class="btn btn-ghost btn-full">{{ trans_choice('messages.cleaning.quick_batch_after_checkout', $todayDepartures->count(), ['count' => $todayDepartures->count()]) }}</button>
+        </form>
+    @endif
+
     @foreach (['arrivals' => $todayArrivals, 'departures' => $todayDepartures, 'tomorrow' => $tomorrowArrivals] as $tab => $reservations)
         <section class="concierge-task-panel {{ $tab === 'arrivals' ? 'is-active' : '' }}" data-concierge-panel="{{ $tab }}">
             @forelse ($reservations as $reservation)
@@ -43,6 +60,12 @@
                             <a class="btn btn-ghost concierge-icon-action" href="{{ route('admin.messages.show', $thread) }}" aria-label="{{ __('messages.messages.title') }}">✉</a>
                         @endif
                         <a class="btn btn-ghost" href="{{ route('admin.reservations.show', $reservation) }}">{{ __('messages.admin.view') }}</a>
+                        <form method="POST" action="{{ route('admin.cleaning.quick-schedule') }}" class="concierge-inline-cleaning">
+                            @csrf
+                            <input type="hidden" name="timing" value="{{ $isCheckout ? 'after_checkout' : 'before_checkin' }}">
+                            <input type="hidden" name="reservation_ids[]" value="{{ $reservation->id }}">
+                            <button type="submit" class="btn btn-ghost">{{ __('messages.cleaning.quick_schedule_one') }}</button>
+                        </form>
                         <a class="btn btn-primary concierge-primary-action" href="{{ route('admin.reservations.handover', [$reservation, $isCheckout ? 'check-out' : 'check-in']) }}">{{ $isCheckout ? __('messages.concierge.start_checkout') : __('messages.concierge.start_checkin') }}</a>
                     </div>
                 </article>

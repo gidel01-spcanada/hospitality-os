@@ -189,6 +189,7 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
         Route::get('/admin/cleaning', [CleaningScheduleController::class, 'index'])->name('admin.cleaning.index');
         Route::get('/admin/cleaning/create', [CleaningScheduleController::class, 'create'])->name('admin.cleaning.create');
         Route::post('/admin/cleaning', [CleaningScheduleController::class, 'store'])->name('admin.cleaning.store');
+        Route::post('/admin/cleaning/quick-schedule', [CleaningScheduleController::class, 'quickSchedule'])->name('admin.cleaning.quick-schedule');
         Route::get('/admin/cleaning/generate', [CleaningScheduleController::class, 'generateForm'])->name('admin.cleaning.generate.create');
         Route::post('/admin/cleaning/generate', [CleaningScheduleController::class, 'generateFromDepartures'])->name('admin.cleaning.generate');
         Route::get('/admin/cleaning/{visit}/edit', [CleaningScheduleController::class, 'edit'])->name('admin.cleaning.edit');

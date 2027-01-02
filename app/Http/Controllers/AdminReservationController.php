@@ -13,6 +13,7 @@ use App\Notifications\GuestAccountSetupNotification;
 use App\Services\AvailabilityService;
 use App\Services\PricingCalculator;
 use App\Services\ReservationHandoverService;
+use App\Services\SmartCleaningScheduler;
 use App\Services\PaymentProofService;
 use App\Services\ReservationEmailService;
 use Carbon\Carbon;
@@ -181,12 +182,13 @@ class AdminReservationController extends Controller
         return redirect()->route('admin.reservations.show', $reservation)->with('status', __('messages.imports.contact_saved'));
     }
 
-    public function updateArrival(Request $request, Reservation $reservation, ReservationHandoverService $handoverService): RedirectResponse
+    public function updateArrival(Request $request, Reservation $reservation, ReservationHandoverService $handoverService, SmartCleaningScheduler $cleaningScheduler): RedirectResponse
     {
         $this->ownedReservation($reservation);
         $validated = $request->validate([
             'action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed'],
             'guided' => ['nullable', 'boolean'],
+            'schedule_cleaning' => ['nullable', 'boolean'],
             'tour_confirmed' => ['sometimes', 'accepted'],
             'departure_review_confirmed' => ['sometimes', 'accepted'],
             'arrival_meter_reading' => ['nullable', 'string', 'max:50'],
@@ -247,6 +249,13 @@ class AdminReservationController extends Controller
                 );
             }
         });
+        if ($request->boolean('schedule_cleaning') && in_array($action, ['arrived', 'departed'], true)) {
+            $cleaningScheduler->schedule(
+                collect([$reservation]),
+                $action === 'departed' ? 'after_checkout' : 'before_checkin',
+                (int) auth()->id(),
+            );
+        }
 
         return $request->boolean('return_to_dashboard')
             ? redirect()->route('admin.dashboard')->with('status', $action === 'arrived' ? __('messages.handover.checkin_complete') : __('messages.handover.checkout_complete'))

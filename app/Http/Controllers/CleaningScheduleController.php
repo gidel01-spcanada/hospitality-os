@@ -7,6 +7,7 @@ use App\Models\CleaningVisit;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Support\CurrentTenant;
+use App\Services\SmartCleaningScheduler;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -137,6 +138,36 @@ class CleaningScheduleController extends Controller
             'success',
             trans_choice('messages.cleaning.generated', $departures->count(), ['count' => $departures->count()]),
         );
+    }
+
+    public function quickSchedule(Request $request, SmartCleaningScheduler $scheduler): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reservation_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'reservation_ids.*' => ['integer', 'distinct', 'exists:reservations,id'],
+            'timing' => ['required', 'in:before_checkin,after_checkout'],
+            'assignee_name' => ['nullable', 'string', 'max:120'],
+            'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:480'],
+        ]);
+        $properties = $this->manageableProperties();
+        $reservations = Reservation::query()
+            ->whereIn('id', $validated['reservation_ids'])
+            ->whereIn('property_id', $properties->pluck('id'))
+            ->get();
+        abort_unless($reservations->count() === count($validated['reservation_ids']), 403);
+
+        $result = $scheduler->schedule(
+            $reservations,
+            $validated['timing'],
+            (int) auth()->id(),
+            $validated['assignee_name'] ?? null,
+            (int) ($validated['duration_minutes'] ?? 90),
+        );
+
+        return back()->with('success', __('messages.cleaning.quick_scheduled', [
+            'created' => $result['created']->count(),
+            'skipped' => $result['skipped']->count(),
+        ]));
     }
 
     public function update(Request $request, CleaningVisit $visit): RedirectResponse
