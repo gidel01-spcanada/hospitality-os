@@ -124,6 +124,7 @@
                             <a class="btn btn-ghost concierge-icon-action" href="{{ route('admin.messages.show', $thread) }}" aria-label="{{ __('messages.messages.title') }}">✉</a>
                         @endif
                         <a class="btn btn-ghost" href="{{ route('admin.reservations.show', $reservation) }}">{{ __('messages.admin.view') }}</a>
+                        <a class="btn btn-ghost" href="{{ route('admin.reservations.incidents.create', $reservation) }}">{{ __('messages.incidents.report') }}</a>
                         <form method="POST" action="{{ route('admin.cleaning.quick-schedule') }}" class="concierge-inline-cleaning">
                             @csrf
                             <input type="hidden" name="timing" value="{{ $isCheckout ? 'after_checkout' : 'before_checkin' }}">

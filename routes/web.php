@@ -166,6 +166,9 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
         Route::patch('/admin/reservations/{reservation}/arrival', [AdminReservationController::class, 'updateArrival'])->name('admin.reservations.arrival.update');
         Route::get('/admin/reservations/{reservation}/handover/{stage}', [AdminReservationController::class, 'handover'])->name('admin.reservations.handover');
         Route::get('/admin/reservations/{reservation}/collect-payment', [AdminReservationController::class, 'collectPayment'])->name('admin.reservations.collect-payment');
+        Route::get('/admin/reservations/{reservation}/incidents/create', [AdminReservationController::class, 'createIncident'])->name('admin.reservations.incidents.create');
+        Route::post('/admin/reservations/{reservation}/incidents', [AdminReservationController::class, 'storeIncident'])->name('admin.reservations.incidents.store');
+        Route::patch('/admin/reservations/{reservation}/incidents/{incident}/resolve', [AdminReservationController::class, 'resolveIncident'])->name('admin.reservations.incidents.resolve');
         Route::put('/admin/reservations/{reservation}/welcome-guide', [AdminReservationController::class, 'updateWelcomeGuide'])->name('admin.reservations.welcome-guide.update');
         Route::patch('/admin/reservations/{reservation}/welcome-checklist', [AdminReservationController::class, 'updateWelcomeChecklist'])->name('admin.reservations.welcome-checklist.update');
         Route::get('/admin/reservations/{reservation}/handover-documents/{handoverDocument}', [AdminReservationController::class, 'handoverDocument'])->name('admin.reservations.handover-document');

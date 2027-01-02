@@ -73,6 +73,28 @@
                 @else
                     <x-badge :variant="$paymentTones[$summary['payment_status']] ?? 'neutral'" data-rsv-payment-status="{{ $summary['payment_status'] }}">{{ in_array($summary['payment_status'], ['paid', 'confirmed'], true) ? __('messages.transactional.status_paid') : __('messages.reservation_summary.payment_' . $summary['payment_status']) }}</x-badge>
                 @endif
+
+                @if ($reservation->incidents->isNotEmpty())
+                    <section class="rsv-card" id="reservation-incidents">
+                        <h2 class="rsv-card-title">{{ __('messages.incidents.title') }}</h2>
+                        <div class="rsv-history">
+                            @foreach ($reservation->incidents as $incident)
+                                <article class="incident-card incident-{{ $incident->severity }}">
+                                    <header><strong>{{ __('messages.incidents.category_' . $incident->category) }}</strong><x-badge :variant="in_array($incident->severity, ['high','urgent'], true) ? 'error' : 'warning'" size="sm">{{ __('messages.incidents.severity_' . $incident->severity) }}</x-badge></header>
+                                    <p>{{ $incident->description }}</p>
+                                    @if ($incident->estimated_amount !== null)<p><strong>{{ \App\Support\ReservationSummary::money($incident->estimated_amount, $incident->currency) }}</strong></p>@endif
+                                    @foreach ($incident->photos as $photo)<span class="rsv-muted">{{ $photo->original_name }}</span>@endforeach
+                                    <p class="rsv-muted">{{ $incident->reporter?->name }} · {{ $dateTime($incident->created_at) }}</p>
+                                    @if ($incident->status === 'open')
+                                        <form method="POST" action="{{ route('admin.reservations.incidents.resolve', [$reservation, $incident]) }}" class="booking-form">@csrf @method('PATCH')<label for="incident-resolution-{{ $incident->id }}">{{ __('messages.incidents.resolution_note') }}</label><textarea id="incident-resolution-{{ $incident->id }}" name="resolution_note" rows="2"></textarea><button type="submit" class="btn btn-primary btn-small">{{ __('messages.incidents.resolve') }}</button></form>
+                                    @else
+                                        <x-badge variant="success" size="sm">{{ __('messages.incidents.resolved') }}</x-badge>
+                                    @endif
+                                </article>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
             </div>
             <p class="rsv-meta">
                 {{ __('messages.admin.rsv_created_at', ['date' => $dateTime($reservation->created_at)]) }}@if ($createdBy) {{ __('messages.admin.rsv_created_by', ['name' => $createdBy->name]) }}@endif

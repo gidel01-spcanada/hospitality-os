@@ -324,6 +324,54 @@ class AdminReservationController extends Controller
         ]);
     }
 
+    public function createIncident(Reservation $reservation): View
+    {
+        $this->ownedReservation($reservation);
+        $reservation->load('property.establishment');
+
+        return view('admin.concierge.incident', compact('reservation'));
+    }
+
+    public function storeIncident(Request $request, Reservation $reservation): RedirectResponse
+    {
+        $this->ownedReservation($reservation);
+        $validated = $request->validate([
+            'category' => ['required', 'in:damage,missing_item,maintenance,safety,cleanliness,other'],
+            'severity' => ['required', 'in:low,medium,high,urgent'],
+            'description' => ['required', 'string', 'max:3000'],
+            'estimated_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'photos' => ['nullable', 'array', 'max:10'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ]);
+
+        $incident = $reservation->incidents()->create(collect($validated)->except('photos')->all() + [
+            'reported_by' => auth()->id(),
+            'currency' => filled($validated['estimated_amount'] ?? null) ? $reservation->currency : null,
+        ]);
+        foreach ($validated['photos'] ?? [] as $photo) {
+            $path = $photo->store('reservation-incidents/' . $reservation->id, 'local');
+            $incident->photos()->create(['file_path' => $path, 'original_name' => $photo->getClientOriginalName()]);
+        }
+
+        return redirect()->route('admin.reservations.show', $reservation)
+            ->with('status', __('messages.incidents.created'));
+    }
+
+    public function resolveIncident(Request $request, Reservation $reservation, \App\Models\ReservationIncident $incident): RedirectResponse
+    {
+        $this->ownedReservation($reservation);
+        abort_unless($incident->reservation_id === $reservation->id, 404);
+        $validated = $request->validate(['resolution_note' => ['nullable', 'string', 'max:2000']]);
+        $incident->update([
+            'status' => 'resolved',
+            'resolution_note' => $validated['resolution_note'] ?? null,
+            'resolved_at' => now(),
+            'resolved_by' => auth()->id(),
+        ]);
+
+        return back()->with('status', __('messages.incidents.resolved'));
+    }
+
     public function handoverDocument(
         Reservation $reservation,
         \App\Models\ReservationHandoverDocument $handoverDocument,
@@ -483,7 +531,7 @@ class AdminReservationController extends Controller
     {
         $this->ownedReservation($reservation);
 
-        $reservation->load(['property.establishment', 'guest', 'user', 'priceLines', 'paymentAttempts', 'receipts', 'internalNotes.user', 'handoverDocuments.capturedBy']);
+        $reservation->load(['property.establishment', 'guest', 'user', 'priceLines', 'paymentAttempts', 'receipts', 'internalNotes.user', 'handoverDocuments.capturedBy', 'incidents.photos', 'incidents.reporter']);
         $customerThread = $this->ensureCustomerThread($reservation);
         $overview = \App\Support\ReservationAdminOverview::make($reservation);
         if (auth()->user()?->isConciergeMode()) {

@@ -577,6 +577,50 @@ class ReservationCsvImportTest extends TestCase
             ->assertSessionHasErrors('amount');
     }
 
+    public function test_concierge_can_report_and_resolve_private_incident(): void
+    {
+        Storage::fake('local');
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'INCIDENT-REPORT-1',
+            'status' => 'checked_in',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'incident@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->post(route('admin.reservations.incidents.store', $reservation), [
+                'category' => 'damage',
+                'severity' => 'high',
+                'description' => 'Broken bedside lamp.',
+                'estimated_amount' => 12000,
+                'photos' => [UploadedFile::fake()->image('lamp.jpg')],
+            ])
+            ->assertRedirect(route('admin.reservations.show', $reservation));
+
+        $incident = $reservation->incidents()->firstOrFail();
+        $this->assertDatabaseHas('reservation_incidents', [
+            'id' => $incident->id,
+            'status' => 'open',
+            'severity' => 'high',
+        ]);
+        $this->assertSame(1, $incident->photos()->count());
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(__('messages.incidents.open_attention', ['severity' => __('messages.incidents.severity_high')]));
+
+        $this->patch(route('admin.reservations.incidents.resolve', [$reservation, $incident]), [
+            'resolution_note' => 'Lamp replaced.',
+        ])->assertRedirect();
+        $this->assertSame('resolved', $incident->fresh()->status);
+    }
+
     public function test_concierge_can_edit_welcome_guide_and_track_reservation_checklist(): void
     {
         $reservation = Reservation::query()->create([

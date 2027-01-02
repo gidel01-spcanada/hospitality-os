@@ -128,6 +128,20 @@ class AdminController extends Controller
                     'url' => route('admin.reservations.show', $reservation) . '#reservation-deferred-payment',
                 ]);
             }
+            foreach (Reservation::query()
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($establishment) => $establishment->where('tenant_id', $tenantId)))
+                ->whereHas('incidents', fn ($query) => $query->where('status', 'open'))
+                ->with(['property', 'incidents' => fn ($query) => $query->where('status', 'open')->latest()])
+                ->get() as $reservation) {
+                $incident = $reservation->incidents->first();
+                $attentionItems->push([
+                    'priority' => in_array($incident?->severity, ['high', 'urgent'], true) ? 1 : 2,
+                    'type' => 'incident',
+                    'title' => __('messages.incidents.open_attention', ['severity' => __('messages.incidents.severity_' . $incident?->severity)]),
+                    'detail' => $reservation->property?->name . ' · ' . \Illuminate\Support\Str::limit($incident?->description, 80),
+                    'url' => route('admin.reservations.show', $reservation) . '#reservation-incidents',
+                ]);
+            }
             $attentionItems = $attentionItems->sortBy('priority')->take(6)->values();
             $operationsMetrics = \App\Support\ConciergeDailyMetrics::make($operationalReservations, $todayCleaningVisits, $today, $tenantId);
             request()->attributes->set('concierge_attention_count', $attentionItems->count());

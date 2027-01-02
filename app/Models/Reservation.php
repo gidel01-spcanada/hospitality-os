@@ -168,6 +168,11 @@ class Reservation extends Model
         return $this->hasMany(ReservationHandoverDocument::class)->oldest('id');
     }
 
+    public function incidents(): HasMany
+    {
+        return $this->hasMany(ReservationIncident::class)->latest();
+    }
+
     public function canSendPaymentLink(): bool
     {
         return ! $this->isImported()
