@@ -444,6 +444,67 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertDontSee('OUTSIDE-UPCOMING-WINDOW');
     }
 
+    public function test_concierge_can_quickly_dismiss_past_reservations(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = \App\Models\Property::query()->firstOrFail();
+        $base = [
+            'property_id' => $property->id,
+            'adults' => 1,
+            'currency' => 'XOF',
+            'total_amount' => 50000,
+        ];
+        $noShow = \App\Models\Reservation::query()->create($base + [
+            'reservation_ref' => 'QUICK-NO-SHOW',
+            'status' => 'confirmed',
+            'check_in' => now()->subDays(2),
+            'check_out' => now()->addDay(),
+            'email' => 'quick-no-show@example.test',
+        ]);
+        $cancelled = \App\Models\Reservation::query()->create($base + [
+            'reservation_ref' => 'QUICK-CANCELLED',
+            'status' => 'confirmed',
+            'check_in' => now()->subDays(3),
+            'check_out' => now()->addDay(),
+            'email' => 'quick-cancelled@example.test',
+        ]);
+        $checkout = \App\Models\Reservation::query()->create($base + [
+            'reservation_ref' => 'QUICK-CHECKOUT',
+            'status' => 'checked_in',
+            'check_in' => now()->subDays(4),
+            'check_out' => now()->subDay(),
+            'arrived_at' => now()->subDays(4),
+            'arrived_by' => $concierge->id,
+            'email' => 'quick-checkout@example.test',
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(__('messages.concierge.mark_no_show'))
+            ->assertSee(__('messages.concierge.mark_cancelled'))
+            ->assertSee(__('messages.concierge.mark_checked_out'));
+
+        $this->patch(route('admin.reservations.update-status', $noShow), [
+            'status' => 'no_show',
+            'return_to' => 'concierge_dashboard',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->patch(route('admin.reservations.update-status', $cancelled), [
+            'status' => 'cancelled',
+            'return_to' => 'concierge_dashboard',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->patch(route('admin.reservations.update-status', $checkout), [
+            'status' => 'completed',
+            'return_to' => 'concierge_dashboard',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertDatabaseHas('reservations', ['id' => $noShow->id, 'status' => 'no_show']);
+        $this->assertDatabaseHas('reservations', ['id' => $cancelled->id, 'status' => 'cancelled']);
+        $this->assertDatabaseHas('reservations', ['id' => $checkout->id, 'status' => 'completed', 'departed_by' => $concierge->id]);
+        $this->assertNotNull($checkout->fresh()->departed_at);
+    }
+
     public function test_concierge_can_save_shift_handoff_note(): void
     {
         $this->seed(DatabaseSeeder::class);

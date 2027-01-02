@@ -96,22 +96,24 @@ class AdminController extends Controller
                         'url' => route('admin.reservations.show', $reservation),
                     ]);
                 }
-                if ($reservation->check_in->isPast() && $reservation->check_in->lt(now()) && ! $reservation->arrived_at) {
+                if ($reservation->check_in->lt($today) && ! $reservation->arrived_at) {
                     $attentionItems->push([
                         'priority' => 1,
                         'type' => 'checkin',
                         'title' => __('messages.concierge.attention_checkin_overdue'),
                         'detail' => $reservation->property?->name . ' · ' . ($reservation->guest?->full_name ?: $reservation->user?->name ?: $reservation->email ?: $reservation->reservation_ref),
                         'url' => route('admin.reservations.handover', [$reservation, 'check-in']),
+                        'reservation' => $reservation,
                     ]);
                 }
-                if ($reservation->check_out->isPast() && $reservation->arrived_at && ! $reservation->departed_at) {
+                if ($reservation->check_out->lt($today) && $reservation->arrived_at && ! $reservation->departed_at) {
                     $attentionItems->push([
                         'priority' => 1,
                         'type' => 'checkout',
                         'title' => __('messages.concierge.attention_checkout_overdue'),
                         'detail' => $reservation->property?->name . ' · ' . ($reservation->guest?->full_name ?: $reservation->user?->name ?: $reservation->email ?: $reservation->reservation_ref),
                         'url' => route('admin.reservations.handover', [$reservation, 'check-out']),
+                        'reservation' => $reservation,
                     ]);
                 }
             }

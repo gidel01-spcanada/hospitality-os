@@ -776,6 +776,7 @@ class AdminReservationController extends Controller
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'refund_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'refund_reference' => ['nullable', 'string', 'max:120'],
+            'return_to' => ['nullable', 'in:concierge_dashboard'],
         ]);
 
         $oldStatus = $reservation->status;
@@ -800,6 +801,12 @@ class AdminReservationController extends Controller
 
         $reservation->update([
             'status' => $newStatus,
+            'departed_at' => $newStatus === 'completed' && $reservation->arrived_at && ! $reservation->departed_at
+                ? now()
+                : $reservation->departed_at,
+            'departed_by' => $newStatus === 'completed' && $reservation->arrived_at && ! $reservation->departed_at
+                ? auth()->id()
+                : $reservation->departed_by,
         ]);
 
         if (filled($validated['notes'] ?? null)) {
@@ -851,7 +858,11 @@ class AdminReservationController extends Controller
             $emailService->issueReceiptAndQueueEmail($reservation, $attempt, auth()->user()?->email);
         }
 
-        return redirect()->route('admin.reservations.show', $reservation)
+        $redirect = ($validated['return_to'] ?? null) === 'concierge_dashboard'
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('admin.reservations.show', $reservation);
+
+        return $redirect
             ->with('status', __('messages.flash.reservation_status_updated'));
     }
 

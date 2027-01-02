@@ -1298,33 +1298,51 @@ button, input, select {
 }
 
 .concierge-attention-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.15rem 0.5rem;
     padding: 0.7rem;
     border-radius: 10px;
     background: white;
+}
+
+.concierge-attention-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 0.5rem;
     color: var(--afrik-text);
     text-decoration: none;
 }
 
-.concierge-attention-item strong,
-.concierge-attention-item span {
+.concierge-attention-main strong,
+.concierge-attention-main span {
     grid-column: 1;
 }
 
-.concierge-attention-item span {
+.concierge-attention-main span {
     color: var(--afrik-muted);
     font-size: 0.8rem;
 }
 
-.concierge-attention-item i {
+.concierge-attention-main i {
     grid-column: 2;
     grid-row: 1 / 3;
     align-self: center;
     color: #b42318;
     font-size: 1.4rem;
     font-style: normal;
+}
+
+.concierge-attention-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+}
+
+.concierge-attention-actions form {
+    margin: 0;
+}
+
+.concierge-attention-actions .btn {
+    min-height: 38px;
 }
 
 .concierge-inline-cleaning {

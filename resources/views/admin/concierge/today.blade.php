@@ -62,11 +62,36 @@
             </div>
             <div class="concierge-attention-list">
                 @foreach ($attentionItems as $item)
-                    <a href="{{ $item['url'] }}" class="concierge-attention-item is-{{ $item['type'] }}">
-                        <strong>{{ $item['title'] }}</strong>
-                        <span>{{ $item['detail'] }}</span>
-                        <i aria-hidden="true">›</i>
-                    </a>
+                    <div class="concierge-attention-item is-{{ $item['type'] }}">
+                        <a href="{{ $item['url'] }}" class="concierge-attention-main">
+                            <strong>{{ $item['title'] }}</strong>
+                            <span>{{ $item['detail'] }}</span>
+                            <i aria-hidden="true">›</i>
+                        </a>
+                        @if (isset($item['reservation']) && in_array($item['type'], ['checkin', 'checkout'], true))
+                            <div class="concierge-attention-actions">
+                                @if ($item['type'] === 'checkin')
+                                    @foreach (['no_show' => 'mark_no_show', 'cancelled' => 'mark_cancelled'] as $status => $label)
+                                        <form method="POST" action="{{ route('admin.reservations.update-status', $item['reservation']) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $status }}">
+                                            <input type="hidden" name="return_to" value="concierge_dashboard">
+                                            <button type="submit" class="btn btn-ghost btn-small" data-confirm-message="{{ __('messages.concierge.quick_status_confirm', ['status' => __('messages.admin.status_' . $status)]) }}">{{ __('messages.concierge.' . $label) }}</button>
+                                        </form>
+                                    @endforeach
+                                @else
+                                    <form method="POST" action="{{ route('admin.reservations.update-status', $item['reservation']) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="completed">
+                                        <input type="hidden" name="return_to" value="concierge_dashboard">
+                                        <button type="submit" class="btn btn-primary btn-small" data-confirm-message="{{ __('messages.concierge.quick_status_confirm', ['status' => __('messages.admin.status_completed')]) }}">{{ __('messages.concierge.mark_checked_out') }}</button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
                 @endforeach
             </div>
         </section>
