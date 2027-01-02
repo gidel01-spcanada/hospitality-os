@@ -925,6 +925,8 @@ return [
     'operations.message_title' => 'New guest message',
     'operations.message_body' => ':guest sent a new message.',
     'operations.push_summary' => ':arrivals arrivals, :departures departures, :payments payments, :cleanings cleanings',
+    'customer.status_confirmed' => 'Confirmed',
+    'customer.status_checked_in' => 'Check-in confirmed',
     'operations.digest_heading' => 'Today’s operations',
     'operations.digest_greeting' => 'Hello :name, here is today’s operational plan.',
     'operations.digest_arrivals' => ':count arrival(s)',

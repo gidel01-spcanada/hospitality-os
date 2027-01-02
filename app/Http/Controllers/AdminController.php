@@ -68,6 +68,9 @@ class AdminController extends Controller
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
                 ->whereNotIn('status', ['cancelled', 'no_show'])
                 ->whereNull('arrived_at')
+                ->when($user->isConcierge(), fn ($query) => $query
+                    ->where(fn ($own) => $own->whereNull('user_id')->orWhere('user_id', '!=', $user->id))
+                    ->where(fn ($own) => $own->whereNull('email')->orWhereRaw('LOWER(email) != ?', [strtolower($user->email)])))
                 ->whereDate('check_in', '>=', $today->toDateString())
                 ->whereDate('check_in', '<=', $today->addDays(14)->toDateString())
                 ->orderBy('check_in')

@@ -15,8 +15,14 @@ trait BelongsToTenant
     public static function bootBelongsToTenant(): void
     {
         static::addGlobalScope('tenant', function (Builder $query): void {
-            if ($tenantId = app(CurrentTenant::class)->id()) {
-                $query->where($query->getModel()->getTable() . '.tenant_id', $tenantId);
+            $currentTenant = app(CurrentTenant::class);
+            if ($tenantId = $currentTenant->id()) {
+                $query->where(function (Builder $scoped) use ($query, $tenantId, $currentTenant): void {
+                    $scoped->where($query->getModel()->getTable() . '.tenant_id', $tenantId);
+                    if ($currentTenant->isFallback()) {
+                        $scoped->orWhereNull($query->getModel()->getTable() . '.tenant_id');
+                    }
+                });
             }
         });
 

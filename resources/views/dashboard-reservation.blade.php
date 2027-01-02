@@ -10,7 +10,7 @@
                 <img src="{{ $reservationSummary['property']['image'] }}" alt="{{ $reservationSummary['property']['name'] }}">
             @endif
             <div>
-                <span class="portal-status-badge status-{{ $reservation->status }}">{{ __('messages.admin.status_' . $reservation->status) }}</span>
+                <span class="portal-status-badge status-{{ $reservation->status }}">{{ in_array($reservation->status, ['confirmed', 'checked_in'], true) ? __('messages.customer.status_' . $reservation->status) : __('messages.admin.status_' . $reservation->status) }}</span>
                 <h1>{{ $reservationSummary['property']['name'] }}</h1>
                 <p>{{ $reservation->reservation_ref }}@if ($reservationSummary['property']['location']) · {{ $reservationSummary['property']['location'] }}@endif</p>
             </div>
