@@ -16,6 +16,24 @@
         </form>
     @endif
 
+    @if ($attentionItems->isNotEmpty())
+        <section class="concierge-attention" aria-labelledby="concierge-attention-title">
+            <div class="concierge-attention-heading">
+                <h2 id="concierge-attention-title">{{ __('messages.concierge.attention_title') }}</h2>
+                <span>{{ $attentionItems->count() }}</span>
+            </div>
+            <div class="concierge-attention-list">
+                @foreach ($attentionItems as $item)
+                    <a href="{{ $item['url'] }}" class="concierge-attention-item is-{{ $item['type'] }}">
+                        <strong>{{ $item['title'] }}</strong>
+                        <span>{{ $item['detail'] }}</span>
+                        <i aria-hidden="true">›</i>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($todayCleaningVisits->isNotEmpty())
         @php($cleaningShareText = $todayCleaningVisits->map(fn ($visit) => __('messages.cleaning.text_schedule_line', ['time' => $visit->scheduled_at->format('H:i'), 'property' => $visit->property->name, 'assignee' => $visit->assignee_name, 'duration' => $visit->duration_minutes, 'instructions' => filled($visit->instructions) ? ' · ' . $visit->instructions : '']))->prepend(__('messages.cleaning.text_schedule_heading', ['date' => today()->translatedFormat('l d M Y')]))->implode(PHP_EOL))
         <div class="concierge-cleaning-share">

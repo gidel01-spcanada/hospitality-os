@@ -434,6 +434,27 @@ class CleaningScheduleTest extends TestCase
             ->assertDontSee(route('admin.cleaning.quick-status', $visit) . '"', false);
     }
 
+    public function test_concierge_dashboard_flags_overdue_cleaning(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = Property::query()->firstOrFail();
+        CleaningVisit::query()->create([
+            'property_id' => $property->id,
+            'created_by' => $concierge->id,
+            'assignee_name' => 'Équipe urgente',
+            'scheduled_at' => now()->subHour(),
+            'duration_minutes' => 90,
+            'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(__('messages.concierge.attention_cleaning_overdue'))
+            ->assertSee($property->name);
+    }
+
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void
     {
         $this->travelTo(now()->next(\Carbon\Carbon::WEDNESDAY)->setTime(12, 0));

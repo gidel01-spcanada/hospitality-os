@@ -1053,6 +1053,74 @@ button, input, select {
     font-size: 0.78rem;
 }
 
+.concierge-attention {
+    margin: 0.75rem 0 1rem;
+    padding: 0.9rem;
+    border: 1px solid #fecdca;
+    border-radius: 16px;
+    background: #fff8f6;
+}
+
+.concierge-attention-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.concierge-attention-heading h2 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.concierge-attention-heading > span {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 50%;
+    background: #b42318;
+    color: white;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.concierge-attention-list {
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 0.65rem;
+}
+
+.concierge-attention-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 0.5rem;
+    padding: 0.7rem;
+    border-radius: 10px;
+    background: white;
+    color: var(--afrik-text);
+    text-decoration: none;
+}
+
+.concierge-attention-item strong,
+.concierge-attention-item span {
+    grid-column: 1;
+}
+
+.concierge-attention-item span {
+    color: var(--afrik-muted);
+    font-size: 0.8rem;
+}
+
+.concierge-attention-item i {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    color: #b42318;
+    font-size: 1.4rem;
+    font-style: normal;
+}
+
 .concierge-inline-cleaning {
     display: contents;
 }
@@ -2291,6 +2359,24 @@ body.has-account-portal :focus-visible {
 
     .concierge-bottom-nav a.is-active {
         color: var(--afrik-emerald);
+    }
+
+    .concierge-nav-badge {
+        position: absolute;
+        top: 0.2rem;
+        right: 1rem;
+        display: grid;
+        min-width: 20px;
+        height: 20px;
+        place-items: center;
+        border-radius: 999px;
+        background: #b42318;
+        color: white;
+        font-size: 0.66rem;
+    }
+
+    .concierge-bottom-nav a {
+        position: relative;
     }
 
     body.has-account-portal:has(.concierge-bottom-nav) {

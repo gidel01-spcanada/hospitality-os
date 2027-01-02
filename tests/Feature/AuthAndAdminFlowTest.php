@@ -376,7 +376,9 @@ class AuthAndAdminFlowTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('dashboard-unconfirmed@example.test')
-            ->assertSee(__('messages.admin.status_unconfirmed'));
+            ->assertSee(__('messages.admin.status_unconfirmed'))
+            ->assertSee(__('messages.concierge.attention_title'))
+            ->assertSee(__('messages.concierge.attention_unconfirmed'));
     }
 
     public function test_admin_can_create_a_concierge_user(): void

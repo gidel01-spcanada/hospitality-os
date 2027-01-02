@@ -284,7 +284,7 @@
         @stack('scripts')
             @if ($isPortalStaff && auth()->user()->isConciergeMode())
                 <nav class="concierge-bottom-nav" aria-label="{{ __('messages.concierge.mobile_navigation') }}">
-                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}"><span>⌂</span>{{ __('messages.concierge.today') }}</a>
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}"><span>⌂</span>{{ __('messages.concierge.today') }}@if(request()->attributes->get('concierge_attention_count'))<b class="concierge-nav-badge">{{ request()->attributes->get('concierge_attention_count') }}</b>@endif</a>
                     <a href="{{ route('admin.reservations.index') }}" class="{{ request()->routeIs('admin.reservations.*', 'admin.bookings.*') ? 'is-active' : '' }}"><span>▤</span>{{ __('messages.admin.reservations') }}</a>
                     <a href="{{ route('admin.reservations.index', ['focus_search' => 1]) }}" class="concierge-nav-search"><span>⌕</span>{{ __('messages.admin.search') }}</a>
                     <a href="{{ route('admin.messages.index') }}" class="{{ request()->routeIs('admin.messages.*') ? 'is-active' : '' }}"><span>✉</span>{{ __('messages.messages.title') }}</a>

@@ -71,6 +71,49 @@ class AdminController extends Controller
                 ->with('property')
                 ->orderBy('scheduled_at')
                 ->get();
+            $attentionItems = collect();
+            foreach ($operationalReservations as $reservation) {
+                if ($reservation->status === 'unconfirmed') {
+                    $attentionItems->push([
+                        'priority' => 1,
+                        'type' => 'unconfirmed',
+                        'title' => __('messages.concierge.attention_unconfirmed'),
+                        'detail' => $reservation->property?->name . ' · ' . ($reservation->guest?->full_name ?: $reservation->email),
+                        'url' => route('admin.reservations.show', $reservation),
+                    ]);
+                }
+                if ($reservation->check_in->isPast() && $reservation->check_in->lt(now()) && ! $reservation->arrived_at) {
+                    $attentionItems->push([
+                        'priority' => 1,
+                        'type' => 'checkin',
+                        'title' => __('messages.concierge.attention_checkin_overdue'),
+                        'detail' => $reservation->property?->name . ' · ' . $reservation->reservation_ref,
+                        'url' => route('admin.reservations.handover', [$reservation, 'check-in']),
+                    ]);
+                }
+                if ($reservation->check_out->isPast() && $reservation->arrived_at && ! $reservation->departed_at) {
+                    $attentionItems->push([
+                        'priority' => 1,
+                        'type' => 'checkout',
+                        'title' => __('messages.concierge.attention_checkout_overdue'),
+                        'detail' => $reservation->property?->name . ' · ' . $reservation->reservation_ref,
+                        'url' => route('admin.reservations.handover', [$reservation, 'check-out']),
+                    ]);
+                }
+            }
+            foreach ($todayCleaningVisits->where('scheduled_at', '<', now()) as $visit) {
+                if ($visit->status === 'scheduled') {
+                    $attentionItems->push([
+                        'priority' => 2,
+                        'type' => 'cleaning',
+                        'title' => __('messages.concierge.attention_cleaning_overdue'),
+                        'detail' => $visit->property?->name . ' · ' . $visit->assignee_name,
+                        'url' => route('admin.cleaning.index', ['date' => today()->toDateString(), 'mode' => 'week']),
+                    ]);
+                }
+            }
+            $attentionItems = $attentionItems->sortBy('priority')->take(6)->values();
+            request()->attributes->set('concierge_attention_count', $attentionItems->count());
 
             return view('admin.dashboard', compact(
                 'user',
@@ -83,6 +126,7 @@ class AdminController extends Controller
                 'inHouse',
                 'messageThreads',
                 'todayCleaningVisits',
+                'attentionItems',
             ));
         }
 
