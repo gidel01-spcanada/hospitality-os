@@ -529,6 +529,8 @@ return [
         'concierge.departure_confirmed' => 'J’ai terminé la vérification finale du départ.',
         'concierge.complete_checkin' => 'Terminer l’arrivée',
         'concierge.complete_checkout' => 'Terminer le départ',
+        'concierge.draft_saved' => 'Brouillon enregistré sur cet appareil.',
+        'concierge.draft_restored' => 'Brouillon enregistré restauré.',
         'handover.checkin_complete' => 'Arrivée du client terminée.',
         'handover.checkout_complete' => 'Départ du client terminé.',
         'handover.checkin_already_complete' => 'L’arrivée est déjà terminée.',

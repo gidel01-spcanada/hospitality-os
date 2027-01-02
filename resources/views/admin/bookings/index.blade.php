@@ -114,6 +114,7 @@
                     label="{{ __('messages.admin.search') }}"
                     placeholder="{{ __('messages.admin.global_reservation_search_placeholder') }}"
                     value="{{ request('search') }}"
+                    data-concierge-search-input
                 />
             </div>
 

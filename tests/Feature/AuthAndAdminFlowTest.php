@@ -312,8 +312,9 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee(route('admin.cleaning.index'), false);
 
         $this->actingAs($concierge)
-            ->get(route('admin.reservations.index'))
+            ->get(route('admin.reservations.index', ['focus_search' => 1]))
             ->assertOk()
+            ->assertSee('data-concierge-search-input', false)
             ->assertSee($reservation->reservation_ref);
         $this->actingAs($concierge)
             ->get(route('admin.reservations.show', $reservation))

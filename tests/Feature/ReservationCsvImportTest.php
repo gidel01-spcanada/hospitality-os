@@ -440,6 +440,9 @@ class ReservationCsvImportTest extends TestCase
             ->assertOk()
             ->assertSee(__('messages.concierge.checkin_title'))
             ->assertSee('concierge-step-card', false)
+            ->assertSee('data-concierge-handover-form', false)
+            ->assertSee('data-photo-preview-input', false)
+            ->assertSee('data-draft-field', false)
             ->assertSee('concierge-sticky-submit', false);
 
         $this->patch(route('admin.reservations.arrival.update', $reservation), [

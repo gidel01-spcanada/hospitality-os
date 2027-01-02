@@ -1158,6 +1158,32 @@ button, input, select {
     min-height: 52px;
 }
 
+.concierge-draft-status {
+    min-height: 1rem;
+    margin: 0 0 0.35rem;
+    color: var(--afrik-muted);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.concierge-photo-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    grid-column: 2;
+    margin-top: 0.5rem;
+}
+
+.concierge-photo-preview img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--afrik-line);
+    border-radius: 10px;
+    object-fit: cover;
+    background: #eef2f1;
+}
+
 .global-reservation-search {
     display: flex;
     align-items: stretch;

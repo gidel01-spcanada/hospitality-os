@@ -528,6 +528,8 @@ return [
         'concierge.departure_confirmed' => 'I completed the final departure review.',
         'concierge.complete_checkin' => 'Complete check-in',
         'concierge.complete_checkout' => 'Complete checkout',
+        'concierge.draft_saved' => 'Draft saved on this device.',
+        'concierge.draft_restored' => 'Saved draft restored.',
         'handover.checkin_complete' => 'Guest check-in completed.',
         'handover.checkout_complete' => 'Guest checkout completed.',
         'handover.checkin_already_complete' => 'Check-in is already complete.',

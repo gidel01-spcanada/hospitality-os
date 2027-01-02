@@ -34,6 +34,93 @@ document.querySelectorAll('[data-concierge-tab]').forEach((tab) => {
 	});
 });
 
+const handoverForm = document.querySelector('[data-concierge-handover-form]');
+if (handoverForm) {
+	const draftKey = handoverForm.dataset.draftKey;
+	const draftStatus = handoverForm.querySelector('[data-handover-draft-status]');
+	const draftFields = Array.from(handoverForm.querySelectorAll('[data-draft-field]'));
+	const checkboxFields = Array.from(handoverForm.querySelectorAll('.concierge-confirm-check input[type="checkbox"]'));
+
+	try {
+		const restored = JSON.parse(localStorage.getItem(draftKey) || '{}');
+		let restoredAny = false;
+		draftFields.forEach((field) => {
+			if (Object.hasOwn(restored, field.name)) {
+				field.value = restored[field.name];
+				restoredAny = true;
+			}
+		});
+		checkboxFields.forEach((field, index) => {
+			if (Object.hasOwn(restored, `check-${index}`)) {
+				field.checked = restored[`check-${index}`] === true;
+				restoredAny = true;
+			}
+		});
+		if (restoredAny && draftStatus) {
+			draftStatus.textContent = handoverForm.dataset.draftRestoredLabel;
+		}
+	} catch {}
+
+	let saveTimer;
+	const saveDraft = () => {
+		const draft = Object.fromEntries(draftFields.map((field) => [field.name, field.value]));
+		checkboxFields.forEach((field, index) => { draft[`check-${index}`] = field.checked; });
+		try {
+			localStorage.setItem(draftKey, JSON.stringify(draft));
+			if (draftStatus) draftStatus.textContent = handoverForm.dataset.draftSavedLabel;
+		} catch {
+			if (draftStatus) draftStatus.textContent = '';
+		}
+	};
+	[...draftFields, ...checkboxFields].forEach((field) => field.addEventListener('input', () => {
+		window.clearTimeout(saveTimer);
+		saveTimer = window.setTimeout(saveDraft, 250);
+	}));
+	handoverForm.addEventListener('submit', () => {
+		try { localStorage.removeItem(draftKey); } catch {}
+	});
+
+	const updateProgress = () => {
+		const cards = Array.from(handoverForm.querySelectorAll('.concierge-step-card'));
+		const viewportPoint = window.scrollY + (window.innerHeight * 0.42);
+		let current = 1;
+		cards.forEach((card, index) => {
+			if (card.offsetTop <= viewportPoint) current = index + 1;
+		});
+		const progress = document.querySelector('.concierge-progress');
+		progress?.querySelector('span:first-child')?.replaceChildren(document.createTextNode(String(current)));
+		progress?.querySelector('span:last-child')?.replaceChildren(document.createTextNode(String(cards.length)));
+		const bar = progress?.querySelector('i');
+		if (bar) bar.style.width = `${Math.max(12, (current / cards.length) * 100)}%`;
+	};
+	window.addEventListener('scroll', updateProgress, { passive: true });
+	updateProgress();
+}
+
+document.querySelectorAll('[data-photo-preview-input]').forEach((input) => {
+	const preview = document.createElement('div');
+	preview.className = 'concierge-photo-preview';
+	preview.hidden = true;
+	input.insertAdjacentElement('afterend', preview);
+	input.addEventListener('change', () => {
+		preview.querySelectorAll('img').forEach((image) => URL.revokeObjectURL(image.src));
+		preview.replaceChildren();
+		const files = Array.from(input.files || []).filter((file) => file.type.startsWith('image/'));
+		files.forEach((file) => {
+			const image = document.createElement('img');
+			image.src = URL.createObjectURL(file);
+			image.alt = file.name;
+			preview.appendChild(image);
+		});
+		preview.hidden = files.length === 0;
+	});
+});
+
+if (new URLSearchParams(window.location.search).has('focus_search')) {
+	const searchInput = document.querySelector('[data-concierge-search-input]');
+	window.setTimeout(() => searchInput?.focus(), 0);
+}
+
 const loadAnalytics = () => {
 	if (analyticsReady || !analyticsConfig) return;
 	analyticsReady = true;
