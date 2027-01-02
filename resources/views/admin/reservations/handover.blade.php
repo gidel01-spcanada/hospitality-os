@@ -39,6 +39,14 @@
                 <label>{{ __('messages.handover.payment_type') }}<select name="arrival_payment_type" data-draft-field><option value="deposit">{{ __('messages.handover.deposit') }}</option><option value="payment">{{ __('messages.handover.payment') }}</option></select></label>
                 <label>{{ __('messages.handover.payment_amount') }} ({{ $reservation->currency }})<input name="arrival_payment_amount" type="number" min="0" step="0.01" inputmode="decimal" data-draft-field data-evidence-input></label>
                 <label>{{ __('messages.handover.payment_photo') }}<input name="arrival_payment_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
+                <label class="concierge-deferred-payment">
+                    <span><input type="checkbox" name="defer_payment" value="1" data-deferred-payment-toggle> {{ __('messages.concierge.defer_payment') }}</span>
+                    <small>{{ __('messages.concierge.defer_payment_help') }}</small>
+                </label>
+                <div class="concierge-deferred-payment-fields" data-deferred-payment-fields hidden>
+                    <label>{{ __('messages.concierge.payment_due_at') }}<input type="date" name="payment_due_at" min="{{ today()->toDateString() }}" value="{{ today()->addDay()->toDateString() }}" data-draft-field></label>
+                    <label>{{ __('messages.concierge.defer_reason') }}<textarea name="payment_deferred_reason" rows="2" maxlength="1000" data-draft-field></textarea></label>
+                </div>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">3</span>

@@ -246,6 +246,24 @@
                 </div>
             </section>
 
+            @if ($reservation->payment_due_at && ! $imported)
+                <section class="rsv-card" id="reservation-deferred-payment">
+                    <h2 class="rsv-card-title">{{ __('messages.concierge.deferred_payment') }}</h2>
+                    <p><strong>{{ __('messages.concierge.payment_due_at') }}:</strong> {{ $reservation->payment_due_at->translatedFormat('d M Y') }}</p>
+                    <p class="rsv-muted">{{ $reservation->payment_deferred_reason }}</p>
+                    <form method="POST" action="{{ route('admin.reservations.collect-deferred-payment', $reservation) }}" enctype="multipart/form-data" class="booking-form">
+                        @csrf
+                        <label for="deferred_amount">{{ __('messages.handover.payment_amount') }} ({{ $reservation->currency }})</label>
+                        <input id="deferred_amount" name="amount" type="number" min="0.01" step="0.01" required value="{{ max(0, (float) ($summary['due'] ?? 0)) }}">
+                        <label for="deferred_reference">{{ __('messages.receipts.reference_placeholder') }}</label>
+                        <input id="deferred_reference" name="provider_reference" type="text" maxlength="120">
+                        <label for="deferred_proof">{{ __('messages.receipts.payment_proof') }}</label>
+                        <input id="deferred_proof" name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" required>
+                        <button type="submit" class="btn btn-primary btn-full">{{ __('messages.concierge.collect_payment') }}</button>
+                    </form>
+                </section>
+            @endif
+
             <section id="reservation-presence" class="rsv-card">
                 <h2 class="rsv-card-title">{{ __('messages.imports.presence') }}</h2>
                 @if ($imported)<p class="rsv-muted">{{ __('messages.imports.locked') }}</p>@endif

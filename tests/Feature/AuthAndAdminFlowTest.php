@@ -379,6 +379,7 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee(__('messages.admin.status_unconfirmed'))
             ->assertSee(__('messages.concierge.attention_title'))
             ->assertSee(__('messages.concierge.attention_unconfirmed'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('reservations', 'payment_due_at'));
     }
 
     public function test_admin_can_create_a_concierge_user(): void

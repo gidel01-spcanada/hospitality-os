@@ -123,6 +123,11 @@ if (handoverForm) {
 	const missingList = handoverForm.querySelector('[data-handover-missing-list]');
 	const summaryToggle = handoverForm.querySelector('[data-handover-summary-toggle]');
 	const retryButton = handoverForm.querySelector('[data-handover-retry]');
+	const deferredToggle = handoverForm.querySelector('[data-deferred-payment-toggle]');
+	const deferredFields = handoverForm.querySelector('[data-deferred-payment-fields]');
+	deferredToggle?.addEventListener('change', () => {
+		if (deferredFields) deferredFields.hidden = !deferredToggle.checked;
+	});
 
 	const updateEvidenceSummary = () => {
 		const completeInputs = evidenceInputs.filter((input) => input.type === 'checkbox' ? input.checked : input.type === 'file' ? input.files?.length > 0 : input.value.trim() !== '');

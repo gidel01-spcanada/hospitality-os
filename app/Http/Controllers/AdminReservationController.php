@@ -200,6 +200,9 @@ class AdminReservationController extends Controller
             'arrival_payment_type' => ['nullable', 'in:deposit,payment'],
             'arrival_payment_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'arrival_payment_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'defer_payment' => ['nullable', 'boolean'],
+            'payment_due_at' => ['nullable', 'date', 'after_or_equal:today'],
+            'payment_deferred_reason' => ['nullable', 'string', 'max:1000'],
             'departure_meter_reading' => ['nullable', 'string', 'max:50'],
             'departure_meter_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'electricity_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
@@ -208,6 +211,13 @@ class AdminReservationController extends Controller
             'closing_balance_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
         $action = $validated['action'];
+        if ($request->boolean('defer_payment')) {
+            if (blank($validated['payment_due_at'] ?? null) || blank($validated['payment_deferred_reason'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'payment_due_at' => __('messages.concierge.defer_payment_required'),
+                ]);
+            }
+        }
         $submissionId = $validated['submission_id'] ?? null;
         if ($submissionId && in_array($submissionId, (array) $reservation->handover_submission_ids, true)) {
             return redirect()->route('admin.dashboard')
@@ -262,6 +272,17 @@ class AdminReservationController extends Controller
                     $validated,
                     auth()->id(),
                 );
+            }
+            if ($action === 'arrived' && ! empty($validated['defer_payment'])) {
+                $locked->update([
+                    'payment_due_at' => $validated['payment_due_at'],
+                    'payment_deferred_reason' => $validated['payment_deferred_reason'],
+                ]);
+            } elseif ($action === 'arrived') {
+                $locked->update([
+                    'payment_due_at' => null,
+                    'payment_deferred_reason' => null,
+                ]);
             }
         });
         if ($request->boolean('schedule_cleaning') && in_array($action, ['arrived', 'departed'], true)) {

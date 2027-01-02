@@ -179,6 +179,7 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
         Route::post('/admin/reservations/{reservation}/payment-link', [AdminReservationController::class, 'sendPaymentLink'])->name('admin.reservations.payment-link.send');
         Route::post('/admin/reservations/{reservation}/payment-proof', [AdminReservationController::class, 'uploadPaymentProof'])->name('admin.reservations.payment-proof.upload');
         Route::post('/admin/reservations/{reservation}/confirm-offline-payment', [\App\Http\Controllers\ReceiptController::class, 'confirmOfflinePayment'])->name('admin.reservations.confirm-offline-payment');
+        Route::post('/admin/reservations/{reservation}/collect-deferred-payment', [\App\Http\Controllers\ReceiptController::class, 'collectDeferredPayment'])->name('admin.reservations.collect-deferred-payment');
         Route::post('/admin/reservations/{reservation}/receipt', [AdminReservationController::class, 'generateReceipt'])->name('admin.reservations.receipt.generate');
         Route::patch('/admin/reservations/{reservation}/payment-attempts/{attempt}/reference', [AdminReservationController::class, 'updatePaymentReference'])->name('admin.reservations.payment-reference.update');
         Route::post('/admin/reservations/{reservation}/payment-attempts/{attempt}/validate', [AdminReservationController::class, 'validatePayment'])->name('admin.reservations.payment.validate');

@@ -505,6 +505,56 @@ class ReservationCsvImportTest extends TestCase
         $this->assertSame([$submissionId], $reservation->fresh()->handover_submission_ids);
     }
 
+    public function test_concierge_can_defer_and_collect_payment_after_checkin(): void
+    {
+        Storage::fake('local');
+        $reservation = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'DEFERRED-PAYMENT',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'deferred-payment@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($this->concierge)
+            ->patch(route('admin.reservations.arrival.update', $reservation), [
+                'action' => 'arrived',
+                'guided' => 1,
+                'tour_confirmed' => 1,
+                'defer_payment' => 1,
+                'payment_due_at' => today()->addDay()->toDateString(),
+                'payment_deferred_reason' => 'Guest arrived without cash.',
+            ])
+            ->assertRedirect();
+
+        $reservation->refresh();
+        $this->assertTrue($reservation->payment_due_at->isSameDay(today()->addDay()));
+        $this->assertSame('Guest arrived without cash.', $reservation->payment_deferred_reason);
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(__('messages.concierge.payment_collection_due', ['date' => today()->addDay()->translatedFormat('d M')]));
+
+        $this->actingAs($this->concierge)
+            ->post(route('admin.reservations.collect-deferred-payment', $reservation), [
+                'amount' => 100000,
+                'payment_proof' => UploadedFile::fake()->image('late-payment.jpg'),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('payment_attempts', [
+            'reservation_id' => $reservation->id,
+            'amount' => '100000.00',
+            'status' => 'paid',
+        ]);
+        $this->assertNull($reservation->fresh()->payment_due_at);
+    }
+
     public function test_concierge_can_edit_welcome_guide_and_track_reservation_checklist(): void
     {
         $reservation = Reservation::query()->create([

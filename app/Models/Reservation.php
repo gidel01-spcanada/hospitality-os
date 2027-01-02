@@ -33,6 +33,8 @@ class Reservation extends Model
         'reservation_ref',
         'checkout_token',
         'account_setup_deferred',
+        'payment_due_at',
+        'payment_deferred_reason',
         'status',
         'check_in',
         'check_out',
@@ -55,6 +57,7 @@ class Reservation extends Model
 
     protected $casts = [
         'account_setup_deferred' => 'boolean',
+        'payment_due_at' => 'date',
         'welcome_checklist' => 'array',
         'handover_submission_ids' => 'array',
         'check_in' => 'date',

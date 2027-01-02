@@ -1152,6 +1152,17 @@ button, input, select {
     height: 22px;
 }
 
+.concierge-deferred-payment,
+.concierge-deferred-payment-fields {
+    display: grid;
+    grid-column: 2;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid #fedf89;
+    border-radius: 10px;
+    background: #fffaeb;
+}
+
 .recent-search-chips,
 .concierge-recent-searches {
     display: flex;

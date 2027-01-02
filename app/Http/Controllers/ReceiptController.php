@@ -59,6 +59,41 @@ class ReceiptController extends Controller
         return back()->with('status', __('messages.receipts.confirmed_and_sent'));
     }
 
+    public function collectDeferredPayment(Request $request, Reservation $reservation, PaymentProofService $proofs): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->canManageReservations() && $this->staffCanAccess($user, $reservation), 403);
+        abort_unless($reservation->payment_due_at, 409);
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999.99'],
+            'provider_reference' => ['nullable', 'string', 'max:120'],
+            'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ]);
+
+        $attempt = $reservation->paymentAttempts()->create([
+            'provider' => 'offline',
+            'provider_reference' => $validated['provider_reference'] ?? 'offline-late-' . Str::lower(Str::random(12)),
+            'currency' => $reservation->currency,
+            'amount' => $validated['amount'],
+            'status' => 'paid',
+            'idempotency_key' => 'offline-late-' . $reservation->id . '-' . Str::lower(Str::random(24)),
+            'payload' => [
+                'confirmed_by' => auth()->id(),
+                'confirmed_at' => now()->toIso8601String(),
+                'deferred_collection' => true,
+            ],
+        ]);
+        $proofs->attach($reservation, $attempt, $validated['payment_proof'], auth()->id());
+
+        $summary = \App\Support\ReservationSummary::make($reservation->fresh());
+        $reservation->update([
+            'payment_due_at' => (float) ($summary['due'] ?? 0) > 0 ? today()->toDateString() : null,
+            'payment_deferred_reason' => (float) ($summary['due'] ?? 0) > 0 ? $reservation->payment_deferred_reason : null,
+        ]);
+
+        return back()->with('status', __('messages.concierge.payment_collected'));
+    }
+
     public function download(Request $request, Reservation $reservation, ReservationEmailService $emailService): Response
     {
         $this->authorizeReservation($request, $reservation);

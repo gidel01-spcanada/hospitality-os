@@ -50,6 +50,11 @@ class AdminController extends Controller
                 })
                 ->orderBy('check_in')
                 ->get();
+            $deferredPaymentReservations = Reservation::query()
+                ->whereNotNull('payment_due_at')
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+                ->with(['property', 'guest'])
+                ->get();
             $todayArrivals = $operationalReservations
                 ->filter(fn (Reservation $reservation) => $reservation->check_in->isSameDay($today) && ! $reservation->arrived_at);
             $tomorrowArrivals = $operationalReservations
@@ -111,6 +116,17 @@ class AdminController extends Controller
                         'url' => route('admin.cleaning.index', ['date' => today()->toDateString(), 'mode' => 'week']),
                     ]);
                 }
+            }
+            foreach ($deferredPaymentReservations as $reservation) {
+                $attentionItems->push([
+                    'priority' => $reservation->payment_due_at->isPast() ? 1 : 2,
+                    'type' => 'payment',
+                    'title' => $reservation->payment_due_at->isPast()
+                        ? __('messages.concierge.payment_collection_overdue')
+                        : __('messages.concierge.payment_collection_due', ['date' => $reservation->payment_due_at->translatedFormat('d M')]),
+                    'detail' => $reservation->property?->name . ' · ' . ($reservation->guest?->full_name ?: $reservation->email),
+                    'url' => route('admin.reservations.show', $reservation) . '#reservation-deferred-payment',
+                ]);
             }
             $attentionItems = $attentionItems->sortBy('priority')->take(6)->values();
             request()->attributes->set('concierge_attention_count', $attentionItems->count());
