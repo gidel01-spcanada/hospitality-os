@@ -7,6 +7,7 @@ use App\Models\Establishment;
 use App\Models\Reservation;
 use App\Models\SiteReview;
 use App\Models\User;
+use App\Models\MessageThread;
 use App\Support\BrandSettings;
 use App\Support\CurrentTenant;
 use App\Services\ReportingService;
@@ -39,7 +40,7 @@ class AdminController extends Controller
             $today = CarbonImmutable::now()->startOfDay();
             $stats = [];
             $operationalReservations = Reservation::query()
-                ->with(['property.establishment', 'guest'])
+                ->with(['property.establishment', 'guest', 'user'])
                 ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
                 ->whereNotIn('status', ['cancelled', 'no_show'])
                 ->where(function ($query) use ($today): void {
@@ -57,6 +58,11 @@ class AdminController extends Controller
             $inHouse = $operationalReservations
                 ->filter(fn (Reservation $reservation) => $reservation->arrived_at && ! $reservation->departed_at);
             $upcomingArrivals = $todayArrivals->merge($tomorrowArrivals)->take(8)->values();
+            $messageThreads = MessageThread::query()
+                ->whereIn('customer_id', $operationalReservations->pluck('user_id')->filter()->unique())
+                ->whereIn('establishment_id', $operationalReservations->pluck('property.establishment_id')->filter()->unique())
+                ->get()
+                ->keyBy(fn (MessageThread $thread) => $thread->customer_id . ':' . $thread->establishment_id);
 
             return view('admin.dashboard', compact(
                 'user',
@@ -67,6 +73,7 @@ class AdminController extends Controller
                 'tomorrowArrivals',
                 'todayDepartures',
                 'inHouse',
+                'messageThreads',
             ));
         }
 

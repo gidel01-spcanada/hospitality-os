@@ -108,6 +108,9 @@
 <x-card class="booking-list-card">
     <div class="card-body">
         <form method="GET" action="/admin/bookings" class="booking-filters">
+            @if (auth()->user()->isConcierge())
+                <div class="concierge-recent-searches" data-recent-searches hidden aria-label="{{ __('messages.concierge.recent_searches') }}"></div>
+            @endif
             <div>
                 <x-input 
                     name="search" 

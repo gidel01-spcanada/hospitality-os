@@ -97,15 +97,32 @@ if (handoverForm) {
 	updateProgress();
 }
 
+const compressEvidencePhoto = async (file) => {
+	if (!file.type.startsWith('image/') || file.size <= 1200 * 1024) return file;
+	const bitmap = await createImageBitmap(file);
+	const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+	canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+	canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+	bitmap.close?.();
+	return blob ? new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg', lastModified: Date.now() }) : file;
+};
+
 document.querySelectorAll('[data-photo-preview-input]').forEach((input) => {
 	const preview = document.createElement('div');
 	preview.className = 'concierge-photo-preview';
 	preview.hidden = true;
 	input.insertAdjacentElement('afterend', preview);
-	input.addEventListener('change', () => {
+	input.addEventListener('change', async () => {
 		preview.querySelectorAll('img').forEach((image) => URL.revokeObjectURL(image.src));
 		preview.replaceChildren();
-		const files = Array.from(input.files || []).filter((file) => file.type.startsWith('image/'));
+		const originalFiles = Array.from(input.files || []).filter((file) => file.type.startsWith('image/'));
+		const files = await Promise.all(originalFiles.map(compressEvidencePhoto));
+		const transfer = new DataTransfer();
+		files.forEach((file) => transfer.items.add(file));
+		input.files = transfer.files;
 		files.forEach((file) => {
 			const image = document.createElement('img');
 			image.src = URL.createObjectURL(file);
@@ -120,6 +137,50 @@ if (new URLSearchParams(window.location.search).has('focus_search')) {
 	const searchInput = document.querySelector('[data-concierge-search-input]');
 	window.setTimeout(() => searchInput?.focus(), 0);
 }
+
+const recentSearchKey = 'concierge-recent-reservations';
+const recentSearchForm = document.querySelector('[data-recent-search-form]');
+const recentSearchInput = recentSearchForm?.querySelector('input[name="search"]');
+const recentSearchContainers = document.querySelectorAll('[data-recent-searches]');
+const getRecentSearches = () => {
+	try { return JSON.parse(localStorage.getItem(recentSearchKey) || '[]').filter((item) => typeof item === 'string').slice(0, 5); } catch { return []; }
+};
+const renderRecentSearches = () => {
+	const recent = getRecentSearches();
+	recentSearchContainers.forEach((container) => {
+		container.replaceChildren();
+		container.hidden = recent.length === 0;
+		recent.forEach((term) => {
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'recent-search-chip';
+			button.textContent = term;
+			button.addEventListener('click', () => {
+				const form = container.closest('form') || document.querySelector('.booking-filters');
+				const input = form?.querySelector('input[name="search"]');
+				if (input) input.value = term;
+				form?.requestSubmit();
+			});
+			container.appendChild(button);
+		});
+	});
+};
+renderRecentSearches();
+recentSearchForm?.addEventListener('submit', () => {
+	const term = recentSearchInput?.value.trim();
+	if (!term) return;
+	try {
+		localStorage.setItem(recentSearchKey, JSON.stringify([term, ...getRecentSearches().filter((item) => item !== term)].slice(0, 5)));
+	} catch {}
+});
+const bookingSearchForm = document.querySelector('.booking-filters');
+bookingSearchForm?.addEventListener('submit', () => {
+	const term = bookingSearchForm.querySelector('input[name="search"]')?.value.trim();
+	if (!term) return;
+	try {
+		localStorage.setItem(recentSearchKey, JSON.stringify([term, ...getRecentSearches().filter((item) => item !== term)].slice(0, 5)));
+	} catch {}
+});
 
 const loadAnalytics = () => {
 	if (analyticsReady || !analyticsConfig) return;

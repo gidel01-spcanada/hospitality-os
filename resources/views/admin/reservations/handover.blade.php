@@ -22,12 +22,12 @@
         @if ($isCheckIn)
             <section class="concierge-step-card">
                 <span class="concierge-step-number">1</span>
-                <div><h2>{{ __('messages.concierge.verify_guest') }}</h2><p>{{ __('messages.welcome_guide.card_2_body') }}</p></div>
+                <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.verify_guest') }}</h2><p>{{ __('messages.welcome_guide.card_2_body') }}</p></div>
                 <label>{{ __('messages.handover.customer_ids') }}<input name="customer_id_photos[]" type="file" accept="image/*" capture="environment" multiple data-photo-preview-input></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">2</span>
-                <div><h2>{{ __('messages.concierge.contract_payment') }}</h2><p>{{ __('messages.welcome_guide.card_3_body') }}</p></div>
+                <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.contract_payment') }}</h2><p>{{ __('messages.welcome_guide.card_3_body') }}</p></div>
                 <label>{{ __('messages.handover.signed_contract') }}<input name="signed_contract_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
                 <label>{{ __('messages.handover.payment_type') }}<select name="arrival_payment_type" data-draft-field><option value="deposit">{{ __('messages.handover.deposit') }}</option><option value="payment">{{ __('messages.handover.payment') }}</option></select></label>
                 <label>{{ __('messages.handover.payment_amount') }} ({{ $reservation->currency }})<input name="arrival_payment_amount" type="number" min="0" step="0.01" inputmode="decimal" data-draft-field></label>
@@ -35,7 +35,7 @@
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">3</span>
-                <div><h2>{{ __('messages.concierge.arrival_meter') }}</h2><p>{{ __('messages.welcome_guide.card_4_body') }}</p></div>
+                <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.arrival_meter') }}</h2><p>{{ __('messages.welcome_guide.card_4_body') }}</p></div>
                 <label>{{ __('messages.handover.meter_reading') }}<input name="arrival_meter_reading" type="text" inputmode="decimal" maxlength="50" data-draft-field></label>
                 <label>{{ __('messages.handover.meter_photo') }}<input name="arrival_meter_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
             </section>
@@ -52,19 +52,19 @@
         @else
             <section class="concierge-step-card">
                 <span class="concierge-step-number">1</span>
-                <div><h2>{{ __('messages.concierge.departure_meter') }}</h2></div>
+                <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.departure_meter') }}</h2></div>
                 <label>{{ __('messages.handover.meter_reading') }}<input name="departure_meter_reading" type="text" inputmode="decimal" maxlength="50" data-draft-field></label>
                 <label>{{ __('messages.handover.meter_photo') }}<input name="departure_meter_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">2</span>
-                <div><h2>{{ __('messages.handover.electricity_amount') }}</h2></div>
+                <div><span class="concierge-requirement">{{ __('messages.concierge.optional') }}</span><h2>{{ __('messages.handover.electricity_amount') }}</h2></div>
                 <label>{{ __('messages.handover.electricity_amount') }} ({{ $reservation->currency }})<input name="electricity_amount" type="number" min="0" step="0.01" inputmode="decimal" data-draft-field></label>
                 <label>{{ __('messages.handover.electricity_photo') }}<input name="electricity_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">3</span>
-                <div><h2>{{ __('messages.handover.closing_balance_amount') }}</h2></div>
+                <div><span class="concierge-requirement">{{ __('messages.concierge.optional') }}</span><h2>{{ __('messages.handover.closing_balance_amount') }}</h2></div>
                 <label>{{ __('messages.handover.closing_balance_amount') }} ({{ $reservation->currency }})<input name="closing_balance_amount" type="number" min="0" step="0.01" inputmode="decimal" data-draft-field></label>
                 <label>{{ __('messages.handover.closing_balance_photo') }}<input name="closing_balance_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
             </section>

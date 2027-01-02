@@ -20,6 +20,7 @@
         <section class="concierge-task-panel {{ $tab === 'arrivals' ? 'is-active' : '' }}" data-concierge-panel="{{ $tab }}">
             @forelse ($reservations as $reservation)
                 @php($isCheckout = $tab === 'departures')
+                @php($thread = $messageThreads->get($reservation->user_id . ':' . $reservation->property?->establishment_id))
                 <article class="concierge-task-card">
                     <div class="concierge-task-heading">
                         <div>
@@ -37,6 +38,9 @@
                         @if ($reservation->guest?->phone)
                             <a class="btn btn-ghost concierge-icon-action" href="tel:{{ preg_replace('/[^0-9+]/', '', $reservation->guest->phone) }}" aria-label="{{ __('messages.admin.phone') }}">☎</a>
                             <a class="btn btn-ghost concierge-icon-action whatsapp-action" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}" target="_blank" rel="noopener" aria-label="{{ __('messages.admin.contact_whatsapp') }}"><x-social-icon network="whatsapp" /></a>
+                        @endif
+                        @if ($thread)
+                            <a class="btn btn-ghost concierge-icon-action" href="{{ route('admin.messages.show', $thread) }}" aria-label="{{ __('messages.messages.title') }}">✉</a>
                         @endif
                         <a class="btn btn-ghost" href="{{ route('admin.reservations.show', $reservation) }}">{{ __('messages.admin.view') }}</a>
                         <a class="btn btn-primary concierge-primary-action" href="{{ route('admin.reservations.handover', [$reservation, $isCheckout ? 'check-out' : 'check-in']) }}">{{ $isCheckout ? __('messages.concierge.start_checkout') : __('messages.concierge.start_checkin') }}</a>

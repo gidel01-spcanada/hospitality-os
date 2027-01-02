@@ -1,4 +1,4 @@
-<form method="GET" action="{{ route('admin.reservations.index') }}" class="global-reservation-search" role="search">
+<form method="GET" action="{{ route('admin.reservations.index') }}" class="global-reservation-search" role="search" data-recent-search-form>
     <label class="sr-only" for="global-reservation-search-{{ $searchId }}">{{ __('messages.admin.search_reservations') }}</label>
     <input
         id="global-reservation-search-{{ $searchId }}"
@@ -16,4 +16,5 @@
             <path d="m20 20-4-4"></path>
         </svg>
     </button>
+    <div class="recent-search-chips" data-recent-searches hidden aria-label="{{ __('messages.concierge.recent_searches') }}"></div>
 </form>

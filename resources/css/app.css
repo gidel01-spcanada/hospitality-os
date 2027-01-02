@@ -1016,6 +1016,29 @@ button, input, select {
     justify-content: center;
 }
 
+.recent-search-chips,
+.concierge-recent-searches {
+    display: flex;
+    gap: 0.4rem;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+}
+
+.recent-search-chip {
+    min-height: 36px;
+    border: 1px solid rgba(15, 91, 76, 0.2);
+    border-radius: 999px;
+    padding: 0.35rem 0.7rem;
+    background: #fff;
+    color: var(--afrik-emerald);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.global-reservation-search .recent-search-chips {
+    display: none;
+}
+
 .concierge-task-actions .concierge-primary-action {
     grid-column: 1 / -1;
 }
@@ -1120,6 +1143,24 @@ button, input, select {
 .concierge-step-card h2,
 .concierge-step-card p {
     margin: 0 0 0.35rem;
+}
+
+.concierge-requirement {
+    display: inline-flex;
+    margin-bottom: 0.25rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+    background: #f2f4f7;
+    color: #475467;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.concierge-requirement.is-required {
+    background: #fff1e7;
+    color: #b54708;
 }
 
 .concierge-step-number {

@@ -443,6 +443,7 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee('data-concierge-handover-form', false)
             ->assertSee('data-photo-preview-input', false)
             ->assertSee('data-draft-field', false)
+            ->assertSee(__('messages.concierge.required'))
             ->assertSee('concierge-sticky-submit', false);
 
         $this->patch(route('admin.reservations.arrival.update', $reservation), [
