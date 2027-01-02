@@ -25,6 +25,7 @@ Schedule::call(function () {
 Schedule::job(new \App\Jobs\CompletePastReservations())->hourly();
 
 Schedule::command('messages:send-email-notifications', ['--limit' => 50])->everyMinute();
+Schedule::command('operations:queue-reminders')->dailyAt('06:30');
 
 Schedule::call(function (): void {
     \App\Models\Establishment::query()

@@ -341,6 +341,7 @@ class AuthController extends Controller
             'locale' => ['required', 'in:fr,en'],
             'email_booking_updates' => ['nullable', 'boolean'],
             'email_message_updates' => ['nullable', 'boolean'],
+            'email_operations_reminders' => ['nullable', 'boolean'],
             'email_marketing' => ['nullable', 'boolean'],
             'email_newsletter' => ['nullable', 'boolean'],
         ]);
@@ -352,6 +353,7 @@ class AuthController extends Controller
             'locale' => $validated['locale'],
             'email_booking_updates' => $request->boolean('email_booking_updates'),
             'email_message_updates' => $request->boolean('email_message_updates'),
+            'email_operations_reminders' => $request->boolean('email_operations_reminders'),
             'email_marketing' => $request->boolean('email_marketing'),
             'email_newsletter' => $request->boolean('email_newsletter'),
         ])->save();

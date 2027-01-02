@@ -33,6 +33,7 @@ class User extends Authenticatable implements HasLocalePreference
         'timezone',
         'email_booking_updates',
         'email_message_updates',
+        'email_operations_reminders',
         'email_marketing',
         'email_newsletter',
     ];
@@ -63,6 +64,7 @@ class User extends Authenticatable implements HasLocalePreference
             'is_platform_admin' => 'boolean',
             'email_booking_updates' => 'boolean',
             'email_message_updates' => 'boolean',
+            'email_operations_reminders' => 'boolean',
             'email_marketing' => 'boolean',
             'email_newsletter' => 'boolean',
         ];

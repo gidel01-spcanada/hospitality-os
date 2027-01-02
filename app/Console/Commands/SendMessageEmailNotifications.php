@@ -19,7 +19,7 @@ class SendMessageEmailNotifications extends Command
     {
         $limit = max(1, (int) $this->option('limit'));
         $notifications = EmailOutbox::query()
-            ->whereIn('template', ['message_received', 'payment_link', 'reservation_created', 'reservation_received', 'reservation_status_updated', 'receipt_issued', 'payment_proof_submitted', 'payment_proof_rejected', 'stay_completed_staff'])
+            ->whereIn('template', ['message_received', 'payment_link', 'reservation_created', 'reservation_received', 'reservation_status_updated', 'receipt_issued', 'payment_proof_submitted', 'payment_proof_rejected', 'stay_completed_staff', 'operations_digest'])
             ->where('status', 'queued')
             ->oldest()
             ->limit($limit)
@@ -63,6 +63,7 @@ class SendMessageEmailNotifications extends Command
                     'reservation_received' => 'emails.reservation-received',
                     'reservation_status_updated' => 'emails.reservation-status-updated',
                     'receipt_issued' => 'emails.receipt-issued',
+                    'operations_digest' => 'emails.operations-digest',
                     'payment_proof_submitted' => 'emails.payment-proof-submitted',
                     'payment_proof_rejected' => 'emails.payment-proof-rejected',
                     'stay_completed_staff' => 'emails.stay-completed-staff',

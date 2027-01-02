@@ -455,6 +455,41 @@ class CleaningScheduleTest extends TestCase
             ->assertSee($property->name);
     }
 
+    public function test_operations_reminder_queues_one_scoped_daily_digest(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = Property::query()->firstOrFail();
+        $otherTenant = \App\Models\Tenant::query()->create(['name' => 'Other operations', 'slug' => 'other-operations', 'status' => 'active']);
+        $otherUser = User::factory()->create(['role' => 'concierge', 'tenant_id' => $otherTenant->id, 'email_operations_reminders' => true]);
+        CleaningVisit::query()->create([
+            'property_id' => $property->id,
+            'created_by' => $concierge->id,
+            'assignee_name' => 'Digest team',
+            'scheduled_at' => today()->setTime(10, 0),
+            'duration_minutes' => 90,
+            'status' => 'scheduled',
+        ]);
+
+        $this->artisan('operations:queue-reminders')->assertExitCode(0);
+        $this->artisan('operations:queue-reminders')->assertExitCode(0);
+
+        $this->assertDatabaseHas('email_outbox', [
+            'template' => 'operations_digest',
+            'recipient_email' => $concierge->email,
+            'status' => 'queued',
+        ]);
+        $this->assertDatabaseMissing('email_outbox', [
+            'template' => 'operations_digest',
+            'recipient_email' => $otherUser->email,
+        ]);
+        $this->assertSame(1, \App\Models\EmailOutbox::query()
+            ->where('template', 'operations_digest')
+            ->where('recipient_email', $concierge->email)
+            ->whereDate('created_at', today())
+            ->count());
+    }
+
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void
     {
         $this->travelTo(now()->next(\Carbon\Carbon::WEDNESDAY)->setTime(12, 0));

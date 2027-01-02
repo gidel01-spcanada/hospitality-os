@@ -32,6 +32,7 @@
                     <p class="portal-form-help">{{ __('messages.profile.communication_preferences_help') }}</p>
                     <label class="portal-toggle-row"><input type="checkbox" name="email_booking_updates" value="1" @checked(old('email_booking_updates', (bool) ($user->email_booking_updates ?? true)))> <span>{{ __('messages.profile.booking_updates') }}</span></label>
                     <label class="portal-toggle-row"><input type="checkbox" name="email_message_updates" value="1" @checked(old('email_message_updates', (bool) ($user->email_message_updates ?? true)))> <span>{{ __('messages.profile.message_updates') }}</span></label>
+                    @if ($user->canManageReservations())<label class="portal-toggle-row"><input type="checkbox" name="email_operations_reminders" value="1" @checked(old('email_operations_reminders', (bool) ($user->email_operations_reminders ?? true)))> <span>{{ __('messages.profile.operations_reminders') }}</span></label>@endif
                     <label class="portal-toggle-row"><input type="checkbox" name="email_marketing" value="1" @checked(old('email_marketing', (bool) ($user->email_marketing ?? false)))> <span>{{ __('messages.profile.marketing') }}</span></label>
                     <label class="portal-toggle-row"><input type="checkbox" name="email_newsletter" value="1" @checked(old('email_newsletter', (bool) ($user->email_newsletter ?? false)))> <span>{{ __('messages.profile.newsletter') }}</span></label>
                 </fieldset>
