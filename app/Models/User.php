@@ -75,6 +75,11 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->belongsTo(Tenant::class);
     }
 
+    public function pushSubscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function preferredLocale(): string
     {
         return $this->locale ?: config('app.locale');

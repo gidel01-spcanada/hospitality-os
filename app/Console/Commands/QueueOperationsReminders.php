@@ -113,6 +113,16 @@ class QueueOperationsReminders extends Command
                     'status' => 'queued',
                     'payload' => $payload + ['subject' => __('messages.operations.digest_subject', ['date' => $today->translatedFormat('d M Y')], $payload['locale']), 'dedupe' => $dedupe],
                 ]);
+                app(\App\Services\WebPushService::class)->send($user, [
+                    'title' => __('messages.operations.digest_subject', ['date' => $today->translatedFormat('d M Y')], $payload['locale']),
+                    'body' => __('messages.operations.push_summary', [
+                        'arrivals' => $arrivals->count(),
+                        'departures' => $departures->count(),
+                        'payments' => $payments->count(),
+                        'cleanings' => $cleanings->count(),
+                    ], $payload['locale']),
+                    'url' => route('admin.dashboard'),
+                ]);
                 $queued++;
             });
 

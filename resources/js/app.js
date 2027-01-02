@@ -9,6 +9,21 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
 
 const operationsNotificationButtons = document.querySelectorAll('[data-operations-notification-button]');
 operationsNotificationButtons.forEach((button) => {
+	const setPushButtonState = async () => {
+		if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+			button.hidden = false;
+			button.textContent = button.dataset.unavailableLabel;
+			return;
+		}
+		if (Notification.permission === 'granted') {
+			const registration = await navigator.serviceWorker.ready;
+			const subscription = await registration.pushManager.getSubscription();
+			button.textContent = subscription ? button.dataset.disableLabel : button.dataset.enableLabel;
+			button.hidden = false;
+		} else {
+			setLabel();
+		}
+	};
 	const setLabel = () => {
 		if (!('Notification' in window)) button.textContent = button.dataset.unavailableLabel;
 		else if (Notification.permission === 'granted') button.textContent = button.dataset.enabledLabel;
@@ -16,16 +31,64 @@ operationsNotificationButtons.forEach((button) => {
 		else button.textContent = button.dataset.enableLabel;
 		button.hidden = Notification.permission === 'granted' && !button.closest('[data-operations-alert-optin]');
 	};
-	setLabel();
+	setPushButtonState().catch(() => {
+		button.hidden = false;
+		button.textContent = button.dataset.unavailableLabel;
+	});
 	button.addEventListener('click', async () => {
 		if (!('Notification' in window)) return setLabel();
-		const permission = await Notification.requestPermission();
-		setLabel();
-		if (permission === 'granted') {
-			new Notification(button.dataset.enabledLabel, { body: document.querySelector('meta[name="operations-alert-summary"]')?.content || '' });
+		try {
+			const registration = await navigator.serviceWorker.ready;
+			const existing = await registration.pushManager.getSubscription();
+			if (Notification.permission === 'granted' && existing) {
+				const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+				const response = await fetch('/push/subscriptions', {
+					method: 'DELETE',
+					headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
+					body: JSON.stringify({ endpoint: existing.endpoint }),
+				});
+				if (!response.ok) throw new Error('unsubscribe failed');
+				await existing.unsubscribe();
+				button.textContent = button.dataset.enableLabel;
+				return;
+			}
+
+			const permission = await Notification.requestPermission();
+			setLabel();
+			if (permission === 'granted') {
+				const keyResponse = await fetch('/push/public-key', { headers: { Accept: 'application/json' } });
+				if (!keyResponse.ok) throw new Error('public key failed');
+				const { public_key: publicKey } = await keyResponse.json();
+				if (!publicKey) throw new Error('public key unavailable');
+				const subscription = existing || await registration.pushManager.subscribe({
+					userVisibleOnly: true,
+					applicationServerKey: urlBase64ToUint8Array(publicKey),
+				});
+				const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+				const saveResponse = await fetch('/push/subscriptions', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
+					body: JSON.stringify(subscription.toJSON()),
+				});
+				if (!saveResponse.ok) {
+					await subscription.unsubscribe();
+					throw new Error('subscription save failed');
+				}
+				button.textContent = button.dataset.disableLabel;
+			}
+		} catch {
+			button.hidden = false;
+			button.textContent = button.dataset.unavailableLabel;
 		}
 	});
 });
+
+const urlBase64ToUint8Array = (base64String) => {
+	const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+	const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+	const rawData = window.atob(base64);
+	return Uint8Array.from([...rawData].map((character) => character.charCodeAt(0)));
+};
 
 document.querySelectorAll('[data-password-reveal]').forEach((button) => {
 	button.addEventListener('click', () => {

@@ -6,6 +6,7 @@ use App\Models\CleaningScheduleShare;
 use App\Models\CleaningVisit;
 use App\Models\Establishment;
 use App\Models\Property;
+use App\Models\PushSubscription;
 use App\Models\Reservation;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -526,6 +527,33 @@ class CleaningScheduleTest extends TestCase
             ->where('recipient_email', $concierge->email)
             ->whereDate('created_at', today())
             ->count());
+    }
+
+    public function test_operations_reminder_skips_web_push_without_vapid_keys(): void
+    {
+        config([
+            'services.web_push.public_key' => null,
+            'services.web_push.private_key' => null,
+        ]);
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $subscription = PushSubscription::query()->create([
+            'user_id' => $concierge->id,
+            'endpoint' => 'https://push.example.test/no-vapid',
+            'endpoint_hash' => hash('sha256', 'https://push.example.test/no-vapid'),
+            'public_key' => str_repeat('a', 64),
+            'auth_token' => str_repeat('b', 24),
+        ]);
+        CleaningVisit::query()->create([
+            'property_id' => Property::query()->firstOrFail()->id,
+            'assignee_name' => 'Push test',
+            'scheduled_at' => today()->setTime(9, 0),
+            'duration_minutes' => 90,
+            'status' => 'scheduled',
+        ]);
+
+        $this->assertSame(0, app(\App\Services\WebPushService::class)->send($concierge, ['title' => 'Test', 'body' => 'Test']));
+        $this->assertTrue($subscription->exists());
     }
 
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void

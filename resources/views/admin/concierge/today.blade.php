@@ -23,6 +23,7 @@
         </div>
         <button type="button" class="btn btn-ghost btn-small" data-operations-notification-button
             data-enable-label="{{ __('messages.concierge.enable_alerts') }}"
+            data-disable-label="{{ __('messages.concierge.disable_alerts') }}"
             data-enabled-label="{{ __('messages.concierge.alerts_enabled') }}"
             data-denied-label="{{ __('messages.concierge.alerts_denied') }}"
             data-unavailable-label="{{ __('messages.concierge.alerts_unavailable') }}">

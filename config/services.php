@@ -44,6 +44,12 @@ return [
         'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET'),
     ],
 
+    'web_push' => [
+        'public_key' => env('WEB_PUSH_PUBLIC_KEY'),
+        'private_key' => env('WEB_PUSH_PRIVATE_KEY'),
+        'subject' => env('WEB_PUSH_SUBJECT', env('APP_URL', 'mailto:admin@example.com')),
+    ],
+
     'recaptcha' => [
         'enabled' => filled(env('RECAPTCHA_SITE_KEY')) && filled(env('RECAPTCHA_SECRET_KEY')),
         'site_key' => env('RECAPTCHA_SITE_KEY'),

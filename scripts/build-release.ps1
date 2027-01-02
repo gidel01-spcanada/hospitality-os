@@ -74,7 +74,13 @@ function Invoke-ComposerInstall {
 
 Push-Location $AppRoot
 try {
-    Invoke-ComposerInstall 'composer install'
+    & php -r "exit(extension_loaded('curl') ? 0 : 1);"
+    $composerArguments = @()
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning 'PHP cURL is unavailable in this build environment; ignoring only ext-curl for build verification. Production Web Push requires PHP cURL.'
+        $composerArguments = @('--ignore-platform-req=ext-curl')
+    }
+    Invoke-ComposerInstall 'composer install' -Arguments $composerArguments
 
     # npm ci wipes node_modules, which fails on Windows while a native module is still locked.
     npm ci
@@ -97,7 +103,7 @@ try {
     Invoke-BuildStep 'Laravel test suite (excluding long media import)' { php artisan test --exclude-filter=PropertyMediaImportTest }
 
     git clean -fd -- public/uploads
-    Invoke-ComposerInstall 'composer install (production)' -Arguments @('--no-dev', '--optimize-autoloader')
+    Invoke-ComposerInstall 'composer install (production)' -Arguments (@('--no-dev', '--optimize-autoloader') + $composerArguments)
 }
 finally {
     Pop-Location
@@ -169,7 +175,7 @@ if ($files.Count -gt 0) {
 
 Push-Location $AppRoot
 try {
-    Invoke-ComposerInstall 'composer install (development restore)'
+    Invoke-ComposerInstall 'composer install (development restore)' -Arguments $composerArguments
     Invoke-BuildStep 'Laravel config cache (development restore)' { php artisan config:cache }
 }
 finally {
