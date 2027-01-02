@@ -7,6 +7,17 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
 	navigator.serviceWorker.register('/service-worker.js').catch(() => {});
 }
 
+const bookingFilterPanel = document.querySelector('[data-booking-filter-panel]');
+if (bookingFilterPanel instanceof HTMLDetailsElement) {
+	const setBookingFilterLayout = () => {
+		const mobile = window.matchMedia('(max-width: 767px)').matches;
+		const activeCount = Number(bookingFilterPanel.dataset.activeFilterCount || 0);
+		bookingFilterPanel.open = !mobile || activeCount > 0;
+	};
+	setBookingFilterLayout();
+	window.matchMedia('(max-width: 767px)').addEventListener('change', setBookingFilterLayout);
+}
+
 const operationsFeedUrl = document.querySelector('meta[name="staff-operations-feed-url"]')?.content;
 const operationsFeedCursor = document.querySelector('meta[name="staff-operations-feed-cursor"]');
 if (operationsFeedUrl && operationsFeedCursor?.content) {

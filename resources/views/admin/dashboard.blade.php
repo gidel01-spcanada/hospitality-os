@@ -31,70 +31,106 @@
 <!-- Quick Stats Grid -->
 @unless ($user->isConciergeMode())
 <div class="admin-stats-grid">
-    <x-card variant="elevated">
+    <x-card variant="elevated" clickable href="{{ route('admin.bookings.index', ['movement' => 'arrivals_today']) }}" class="admin-stat-action">
+        <div class="stat-card">
+            <span>{{ __('messages.mobile_host.arrivals_today') }}</span>
+            <strong>{{ $stats['arrivals_today'] ?? 0 }}</strong>
+            <small>{{ __('messages.mobile_host.open_list') }}</small>
+        </div>
+    </x-card>
+    <x-card variant="elevated" clickable href="{{ route('admin.bookings.index', ['movement' => 'departures_today']) }}" class="admin-stat-action">
+        <div class="stat-card">
+            <span>{{ __('messages.mobile_host.departures_today') }}</span>
+            <strong>{{ $stats['departures_today'] ?? 0 }}</strong>
+            <small>{{ __('messages.mobile_host.open_list') }}</small>
+        </div>
+    </x-card>
+    <x-card variant="elevated" clickable href="{{ route('admin.bookings.index', ['status' => 'checked_in']) }}" class="admin-stat-action">
+        <div class="stat-card">
+            <span>{{ __('messages.mobile_host.in_house') }}</span>
+            <strong>{{ $stats['in_house'] ?? 0 }}</strong>
+            <small>{{ __('messages.mobile_host.open_list') }}</small>
+        </div>
+    </x-card>
+    <x-card variant="elevated" clickable href="{{ route('admin.bookings.index', ['status' => 'unconfirmed']) }}" class="admin-stat-action">
+        <div class="stat-card">
+            <span>{{ __('messages.mobile_host.awaiting_confirmation') }}</span>
+            <strong>{{ $stats['awaiting_confirmation'] ?? 0 }}</strong>
+            <small>{{ __('messages.mobile_host.review_now') }}</small>
+        </div>
+    </x-card>
+    <x-card variant="elevated" clickable href="{{ route('admin.bookings.index', ['attention' => 'payments']) }}" class="admin-stat-action">
+        <div class="stat-card">
+            <span>{{ __('messages.mobile_host.payment_attention') }}</span>
+            <strong>{{ $stats['payments_attention'] ?? 0 }}</strong>
+            <small>{{ __('messages.mobile_host.review_now') }}</small>
+        </div>
+    </x-card>
+
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.establishments') }}</span>
             <strong>{{ $stats['establishments'] ?? 0 }}</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.total_bookings') }}</span>
             <strong>{{ $stats['bookings'] ?? 0 }}</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.pending_approvals') }}</span>
             <strong>{{ $stats['pending'] ?? 0 }}</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.active_users') }}</span>
             <strong>{{ $stats['active_users'] ?? 0 }}</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.active_properties') }}</span>
             <strong>{{ $stats['properties'] ?? 0 }}</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.active_reservations') }}</span>
             <strong>{{ $stats['active_bookings'] ?? 0 }}</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.current_month_revenue') }}</span>
             <strong>@include('admin.reports._money', ['items' => $stats['current_month_revenue'] ?? collect()])</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.current_year_revenue') }}</span>
             <strong>@include('admin.reports._money', ['items' => $stats['current_year_revenue'] ?? collect()])</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.last_year_revenue') }}</span>
             <strong>@include('admin.reports._money', ['items' => $stats['last_year_revenue'] ?? collect()])</strong>
         </div>
     </x-card>
 
-    <x-card variant="elevated">
+    <x-card variant="elevated" class="admin-secondary-metric">
         <div class="stat-card">
             <span>{{ __('messages.admin.next_month_bookings') }}</span>
             <strong>{{ $stats['next_month_bookings'] ?? 0 }}</strong>
@@ -102,6 +138,30 @@
     </x-card>
 </div>
 @endunless
+
+@if ($user->isEstablishmentManager() && $upcomingArrivals->isNotEmpty())
+    <section class="host-today-agenda admin-dashboard-section" aria-labelledby="host-today-agenda-title">
+        <div class="host-today-agenda-heading">
+            <div>
+                <h3 id="host-today-agenda-title">{{ __('messages.mobile_host.upcoming_agenda') }}</h3>
+                <p>{{ __('messages.mobile_host.upcoming_agenda_help') }}</p>
+            </div>
+            <a class="inline-link" href="{{ route('admin.arrivals.index') }}">{{ __('messages.concierge.view_all') }}</a>
+        </div>
+        <div class="host-agenda-list">
+            @foreach ($upcomingArrivals->take(5) as $arrival)
+                <a class="host-agenda-item" href="{{ route('admin.reservations.show', $arrival) }}">
+                    <time datetime="{{ $arrival->check_in->toDateString() }}">{{ $arrival->check_in->translatedFormat('d M') }}</time>
+                    <span>
+                        <strong>{{ $arrival->guest?->full_name ?: $arrival->user?->name ?: $arrival->email ?: __('messages.imports.anonymous_guest') }}</strong>
+                        <small>{{ $arrival->property?->name }}</small>
+                    </span>
+                    <x-badge variant="{{ in_array($arrival->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $arrival->status) }}</x-badge>
+                </a>
+            @endforeach
+        </div>
+    </section>
+@endif
 
 <!-- Key Activities -->
 @if ($user->isAdmin())

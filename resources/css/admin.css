@@ -488,9 +488,193 @@ body.admin-layout textarea {
 
 .booking-filters {
     display: grid;
-    grid-template-columns: repeat(3, minmax(200px, 1fr)) auto;
+    grid-template-columns: minmax(260px, 1.25fr) minmax(0, 2.75fr);
+    align-items: start;
+    gap: var(--space-4);
+}
+
+.booking-filter-panel {
+    min-width: 0;
+}
+
+.booking-filter-panel > summary {
+    display: none;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    padding: 0.6rem 0.8rem;
+    cursor: pointer;
+    font-weight: 700;
+    list-style: none;
+}
+
+.booking-filter-panel > summary::-webkit-details-marker {
+    display: none;
+}
+
+.booking-filter-panel > summary b {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--afrik-emerald);
+    color: white;
+    font-size: 0.72rem;
+}
+
+.booking-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(150px, 1fr)) auto;
     align-items: end;
     gap: var(--space-4);
+}
+
+.booking-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+}
+
+.booking-active-filters a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.35rem 0.65rem;
+    background: #e7f5f0;
+    color: #0f5b4c;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.booking-mobile-list {
+    display: none;
+    gap: 0.65rem;
+}
+
+.reservation-mobile-agenda {
+    display: none;
+    gap: 1rem;
+}
+
+.reservation-mobile-agenda-day h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 0.45rem;
+    color: var(--afrik-muted);
+    font-size: 0.82rem;
+    text-transform: capitalize;
+}
+
+.reservation-mobile-agenda-day h3 span {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: #e7f5f0;
+    color: var(--afrik-emerald);
+    font-size: 0.72rem;
+}
+
+.reservation-mobile-agenda-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+    margin-top: 0.4rem;
+    padding: 0.75rem;
+    border: 1px solid rgba(15, 91, 76, 0.12);
+    border-left: 4px solid var(--afrik-emerald);
+    border-radius: 12px;
+    background: white;
+    color: var(--afrik-text);
+    text-decoration: none;
+}
+
+.reservation-mobile-agenda-card strong,
+.reservation-mobile-agenda-card small {
+    display: block;
+}
+
+.reservation-mobile-agenda-card small {
+    margin-top: 0.15rem;
+    color: var(--afrik-muted);
+    font-size: 0.76rem;
+}
+
+.booking-mobile-card {
+    padding: 0.8rem 0.9rem;
+    border: 1px solid rgba(15, 91, 76, 0.14);
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 5px 14px rgba(20, 29, 32, 0.05);
+}
+
+.booking-mobile-card-top,
+.booking-mobile-facts,
+.booking-mobile-actions,
+.booking-mobile-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+}
+
+.booking-mobile-card-top {
+    align-items: flex-start;
+}
+
+.booking-mobile-card h3,
+.booking-mobile-card p {
+    margin: 0;
+}
+
+.booking-mobile-card h3 {
+    font-size: 0.98rem;
+}
+
+.booking-mobile-card p,
+.booking-mobile-meta {
+    color: var(--afrik-muted);
+    font-size: 0.76rem;
+}
+
+.booking-mobile-facts {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin-top: 0.6rem;
+    color: var(--afrik-muted);
+    font-size: 0.8rem;
+}
+
+.booking-mobile-facts > :last-child {
+    margin-left: auto;
+    color: var(--afrik-text);
+}
+
+.booking-mobile-meta {
+    margin-top: 0.35rem;
+}
+
+.booking-mobile-actions {
+    justify-content: flex-end;
+    margin-top: 0.65rem;
+}
+
+.booking-mobile-actions .btn {
+    min-height: 40px;
+}
+
+.booking-mobile-icon {
+    width: 42px;
+    padding-inline: 0;
 }
 
 .booking-filters > div,
@@ -680,6 +864,85 @@ body.admin-layout textarea {
     align-items: center;
     padding: var(--space-4);
     min-height: 104px;
+}
+
+.admin-stat-action {
+    color: var(--afrik-text);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    text-decoration: none;
+}
+
+.admin-stat-action:hover,
+.admin-stat-action:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 91, 76, 0.14);
+}
+
+.admin-stat-action .stat-card small {
+    color: var(--afrik-emerald);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.host-today-agenda {
+    padding: 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.12);
+    border-radius: 16px;
+    background: white;
+}
+
+.host-today-agenda-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.host-today-agenda-heading h3,
+.host-today-agenda-heading p {
+    margin: 0;
+}
+
+.host-today-agenda-heading p {
+    margin-top: 0.2rem;
+    color: var(--afrik-muted);
+    font-size: 0.8rem;
+}
+
+.host-agenda-list {
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+}
+
+.host-agenda-item {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 58px;
+    padding: 0.6rem 0.7rem;
+    border-radius: 10px;
+    background: #f8faf9;
+    color: var(--afrik-text);
+    text-decoration: none;
+}
+
+.host-agenda-item time {
+    color: var(--afrik-emerald);
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.host-agenda-item strong,
+.host-agenda-item small {
+    display: block;
+}
+
+.host-agenda-item small {
+    margin-top: 0.1rem;
+    color: var(--afrik-muted);
 }
 
 /* ============================================================================
@@ -1764,6 +2027,40 @@ body.admin-layout textarea {
 @media (max-width: 560px) {
     .admin-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    .admin-stats-grid .admin-secondary-metric {
+        display: none;
+    }
+
+    .admin-stats-grid .stat-card {
+        min-height: 96px;
+        padding: 0.75rem;
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .admin-stats-grid .stat-card span {
+        min-height: 2.4em;
+        font-size: 0.78rem;
+        line-height: 1.2;
+    }
+
+    .admin-stats-grid .stat-card strong {
+        font-size: 1.65rem;
+    }
+
+    .host-today-agenda-heading {
+        align-items: flex-start;
+    }
+
+    .host-agenda-item {
+        grid-template-columns: 42px minmax(0, 1fr);
+    }
+
+    .host-agenda-item > .badge {
+        display: none;
     }
 
     .admin-activity-list li {
@@ -1774,6 +2071,31 @@ body.admin-layout textarea {
     .admin-activity-list .btn,
     .admin-quick-actions {
         width: 100%;
+    }
+}
+
+@media (max-width: 1100px) and (min-width: 768px) {
+    .booking-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .booking-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .booking-filters,
+    .booking-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .booking-filter-panel {
+        margin-top: 0.15rem;
+    }
+
+    .booking-filter-panel:not([open]) .booking-filter-grid {
+        display: none;
     }
 }
 

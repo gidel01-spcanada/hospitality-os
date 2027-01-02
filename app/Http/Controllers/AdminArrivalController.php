@@ -61,12 +61,22 @@ class AdminArrivalController extends Controller
                 ->orderBy('check_in')])
             ->orderBy('name')
             ->get();
+        $occupancyArrivals = (clone $query)
+            ->whereDate('check_in', $occupancyDate->toDateString())
+            ->get()
+            ->keyBy('property_id');
+        $occupancyDepartures = (clone $query)
+            ->whereDate('check_out', $occupancyDate->toDateString())
+            ->get()
+            ->keyBy('property_id');
 
         return view('admin.arrivals.index', [
             'arrivals' => $periods($movements('check_in'), 'check_in'),
             'departures' => $periods($movements('check_out'), 'check_out'),
             'occupancyDate' => $occupancyDate,
             'occupancyProperties' => $occupancyProperties,
+            'occupancyArrivals' => $occupancyArrivals,
+            'occupancyDepartures' => $occupancyDepartures,
             'displayCurrency' => $displayCurrency,
         ]);
     }

@@ -192,6 +192,7 @@ class AdminController extends Controller
         $ownedByTenant = fn ($query) => $query->whereHas('establishment', fn ($q) => $q->where('tenant_id', $tenantId));
         $dashboardProperties = Property::query()
             ->when($tenantId, $ownedByTenant)
+            ->when($user->isHost(), fn ($query) => $query->whereIn('establishment_id', $user->establishments()->pluck('establishments.id')))
             ->with('establishment')
             ->get();
         $today = CarbonImmutable::now()->startOfDay();
@@ -203,28 +204,59 @@ class AdminController extends Controller
         $previousYearEnd = $previousYearStart->endOfYear();
         $nextMonthStart = $currentMonthStart->addMonth();
         $nextMonthEnd = $nextMonthStart->endOfMonth();
+        $scopedReservations = Reservation::query()
+            ->when($tenantId, fn ($query) => $query->whereHas(
+                'property.establishment',
+                fn ($q) => $q->where('tenant_id', $tenantId),
+            ))
+            ->when($user->isHost(), fn ($query) => $query->whereHas(
+                'property',
+                fn ($q) => $q->whereIn('establishment_id', $user->establishments()->pluck('establishments.id')),
+            ));
 
         $stats = [
-            'establishments' => Establishment::count(),
-            'properties' => Property::query()->when($tenantId, $ownedByTenant)->count(),
-            'bookings' => Reservation::query()->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))->count(),
-            'active_bookings' => Reservation::query()
-                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+            'establishments' => $user->isHost()
+                ? $user->establishments()->count()
+                : Establishment::query()->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId))->count(),
+            'properties' => $dashboardProperties->count(),
+            'bookings' => (clone $scopedReservations)->count(),
+            'active_bookings' => (clone $scopedReservations)
                 ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
                 ->count(),
             'current_month_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentMonthStart, $currentMonthEnd, $displayCurrency),
             'current_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $currentYearStart, $currentYearEnd, $displayCurrency),
             'last_year_revenue' => $reporting->bookedRevenue($dashboardProperties, $previousYearStart, $previousYearEnd, $displayCurrency),
-            'next_month_bookings' => Reservation::query()
-                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+            'next_month_bookings' => (clone $scopedReservations)
                 ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
                 ->whereDate('check_in', '>=', $nextMonthStart->toDateString())
                 ->whereDate('check_in', '<=', $nextMonthEnd->toDateString())
                 ->count(),
-            'active_users' => User::query()->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId)->orWhereNull('tenant_id'))->count(),
-            'pending' => Reservation::query()
-                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+            'active_users' => User::query()->when($tenantId, fn ($query) => $query->where(fn ($users) => $users->where('tenant_id', $tenantId)->orWhereNull('tenant_id')))->count(),
+            'pending' => (clone $scopedReservations)
                 ->whereIn('status', ['pending', 'pending_payment'])
+                ->count(),
+            'arrivals_today' => (clone $scopedReservations)
+                ->whereDate('check_in', $today->toDateString())
+                ->whereNull('arrived_at')
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->count(),
+            'departures_today' => (clone $scopedReservations)
+                ->whereDate('check_out', $today->toDateString())
+                ->whereNull('departed_at')
+                ->whereIn('status', ['confirmed', 'checked_in', 'completed'])
+                ->count(),
+            'in_house' => (clone $scopedReservations)
+                ->where('status', 'checked_in')
+                ->whereNull('departed_at')
+                ->count(),
+            'awaiting_confirmation' => (clone $scopedReservations)
+                ->whereIn('status', ['unconfirmed', 'pending'])
+                ->count(),
+            'payments_attention' => (clone $scopedReservations)
+                ->where(function ($query) {
+                    $query->whereIn('status', ['pending_payment', 'pending_validation', 'payment_failed'])
+                        ->orWhere(fn ($due) => $due->whereNotNull('payment_due_at')->whereDate('payment_due_at', '<=', today()->toDateString()));
+                })
                 ->count(),
         ];
 

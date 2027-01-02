@@ -452,6 +452,8 @@ class AdminReservationController extends Controller
             'view' => ['nullable', 'in:list,calendar'],
             'month' => ['nullable', 'date_format:Y-m'],
             'search' => ['nullable', 'string', 'max:255'],
+            'movement' => ['nullable', 'in:arrivals_today,departures_today'],
+            'attention' => ['nullable', 'in:payments'],
         ]);
         $viewMode = $viewOptions['view'] ?? 'list';
         $calendarMonth = Carbon::createFromFormat('!Y-m', $viewOptions['month'] ?? now()->format('Y-m'));
@@ -492,6 +494,19 @@ class AdminReservationController extends Controller
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->when(! $request->filled('status'), fn ($query) => $query->whereNotIn('status', ['cancelled', 'no_show']))
+            ->when($request->query('movement') === 'arrivals_today', fn ($query) => $query
+                ->whereDate('check_in', today()->toDateString())
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->whereNull('arrived_at'))
+            ->when($request->query('movement') === 'departures_today', fn ($query) => $query
+                ->whereDate('check_out', today()->toDateString())
+                ->whereIn('status', ['checked_in', 'confirmed', 'completed'])
+                ->whereNull('departed_at'))
+            ->when($request->query('attention') === 'payments', fn ($query) => $query
+                ->where(function ($payments) {
+                    $payments->whereIn('status', ['pending_payment', 'pending_validation', 'payment_failed'])
+                        ->orWhere(fn ($due) => $due->whereNotNull('payment_due_at')->whereDate('payment_due_at', '<=', today()->toDateString()));
+                }))
             ->when(in_array($request->query('source'), ['booking', 'airbnb', 'platform'], true), fn ($query) => $request->query('source') === 'platform'
                 ? $query->native()
                 : $query->where('source', $request->query('source')))

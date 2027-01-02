@@ -27,14 +27,29 @@
     .occupancy-form { display: flex; align-items: end; gap: 0.65rem; }
     .occupancy-form label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 700; }
     .occupancy-form input { min-height: 42px; }
+    .occupancy-day-nav { display: flex; gap: 0.45rem; margin: 0.65rem 0; }
+    .occupancy-day-nav .btn { flex: 1; justify-content: center; min-height: 42px; }
     .occupancy-stats { display: flex; gap: 0.65rem; flex-wrap: wrap; color: var(--afrik-muted); font-size: 0.85rem; }
     .occupancy-status { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
     .occupancy-status.is-occupied { background: #fee4e2; color: #b42318; }
     .occupancy-status.is-vacant { background: #d1fadf; color: #027a48; }
     .occupancy-guest { margin-top: 0.25rem; color: var(--afrik-muted); font-size: 0.84rem; }
+    .occupancy-mobile-list { display: none; gap: 0.65rem; margin-top: 0.9rem; }
+    .occupancy-mobile-card { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; gap: 0.7rem; padding: 0.8rem; border: 1px solid rgba(15,91,76,.12); border-radius: 14px; background: white; color: var(--afrik-text); text-decoration: none; box-shadow: 0 5px 14px rgba(20,29,32,.05); }
+    .occupancy-mobile-indicator { border-radius: 999px; background: #98a2b3; }
+    .occupancy-mobile-indicator.is-vacant { background: #12b76a; }
+    .occupancy-mobile-indicator.is-occupied { background: #f04438; }
+    .occupancy-mobile-indicator.is-arrival { background: #f79009; }
+    .occupancy-mobile-indicator.is-departure { background: #2e90fa; }
+    .occupancy-mobile-card h3, .occupancy-mobile-card p { margin: 0; }
+    .occupancy-mobile-card h3 { font-size: .96rem; }
+    .occupancy-mobile-card p { margin-top: .15rem; color: var(--afrik-muted); font-size: .78rem; }
+    .occupancy-mobile-card > div:last-child { align-self: center; color: var(--afrik-muted); font-size: 1.2rem; }
     @media (max-width: 700px) {
         .occupancy-toolbar, .occupancy-form { align-items: stretch; flex-direction: column; }
         .occupancy-form .btn { width: 100%; }
+        .occupancy-table-wrap { display: none; }
+        .occupancy-mobile-list { display: grid; }
     }
 </style>
 @endpush
@@ -74,13 +89,52 @@
             <button type="submit" class="btn btn-primary">{{ __('messages.admin.filter') }}</button>
         </form>
     </div>
-    @php($occupiedCount = $occupancyProperties->filter(fn ($property) => $property->reservations->isNotEmpty())->count())
+    @php
+        $occupiedCount = $occupancyProperties->filter(fn ($property) => $property->reservations->isNotEmpty())->count();
+    @endphp
     <div class="occupancy-stats">
         <strong>{{ $occupancyDate->translatedFormat('l d M Y') }}</strong>
         <span>{{ __('messages.imports.occupancy_occupied_count', ['count' => $occupiedCount]) }}</span>
         <span>{{ __('messages.imports.occupancy_vacant_count', ['count' => $occupancyProperties->count() - $occupiedCount]) }}</span>
     </div>
-    <div class="admin-table-wrap" tabindex="0" role="region" aria-label="{{ __('messages.imports.occupancy_title') }}">
+    <div class="occupancy-day-nav">
+        <a class="btn btn-ghost btn-small" href="{{ route('admin.arrivals.index', ['date' => $occupancyDate->copy()->subDay()->toDateString()]) }}">← {{ $occupancyDate->copy()->subDay()->translatedFormat('d M') }}</a>
+        <a class="btn btn-ghost btn-small" href="{{ route('admin.arrivals.index', ['date' => today()->toDateString()]) }}">{{ __('messages.concierge.today') }}</a>
+        <a class="btn btn-ghost btn-small" href="{{ route('admin.arrivals.index', ['date' => $occupancyDate->copy()->addDay()->toDateString()]) }}">{{ $occupancyDate->copy()->addDay()->translatedFormat('d M') }} →</a>
+    </div>
+    <div class="occupancy-mobile-list">
+        @foreach ($occupancyProperties as $property)
+            @php
+                $occupyingReservation = $property->reservations->first();
+                $arrivalReservation = $occupancyArrivals->get($property->id);
+                $departureReservation = $occupancyDepartures->get($property->id);
+                $featuredReservation = $occupyingReservation ?: $departureReservation ?: $arrivalReservation;
+                $occupancyState = $occupyingReservation
+                    ? ($arrivalReservation ? 'arrival' : 'occupied')
+                    : ($departureReservation ? 'departure' : 'vacant');
+                $occupancyLabel = match ($occupancyState) {
+                    'arrival' => __('messages.mobile_host.arrival_today'),
+                    'departure' => __('messages.mobile_host.departure_today'),
+                    'occupied' => __('messages.imports.occupancy_occupied'),
+                    default => __('messages.imports.occupancy_vacant'),
+                };
+            @endphp
+            <a class="occupancy-mobile-card" href="{{ $featuredReservation ? route('admin.reservations.show', $featuredReservation) : route('admin.bookings.create', ['property' => $property->id]) }}">
+                <i class="occupancy-mobile-indicator is-{{ $occupancyState }}" aria-hidden="true"></i>
+                <div>
+                    <h3>{{ $property->name }}</h3>
+                    <span class="occupancy-status is-{{ in_array($occupancyState, ['occupied', 'arrival'], true) ? 'occupied' : 'vacant' }}">{{ $occupancyLabel }}</span>
+                    @if ($featuredReservation)
+                        <p>{{ $featuredReservation->guest?->full_name ?: $featuredReservation->email ?: __('messages.imports.anonymous_guest') }} · {{ $featuredReservation->check_in->translatedFormat('d M') }} → {{ $featuredReservation->check_out->translatedFormat('d M') }}</p>
+                    @else
+                        <p>{{ __('messages.mobile_host.ready_for_booking') }}</p>
+                    @endif
+                </div>
+                <div aria-hidden="true">›</div>
+            </a>
+        @endforeach
+    </div>
+    <div class="admin-table-wrap occupancy-table-wrap" tabindex="0" role="region" aria-label="{{ __('messages.imports.occupancy_title') }}">
         <table class="admin-table">
             <thead>
                 <tr>

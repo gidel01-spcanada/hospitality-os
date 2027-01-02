@@ -313,6 +313,14 @@
                     <a href="{{ route('admin.cleaning.today-text') }}" class="concierge-nav-cleaner-share" data-copy-fetch-url><span>↗</span>{{ __('messages.cleaning.share') }}</a>
                     <a href="{{ route('admin.cleaning.index') }}" class="{{ request()->routeIs('admin.cleaning.*') ? 'is-active' : '' }}"><span>✓</span>{{ __('messages.cleaning.title') }}</a>
                 </nav>
+            @elseif ($isPortalStaff && auth()->user()->isHost())
+                <nav class="concierge-bottom-nav host-bottom-nav" aria-label="{{ __('messages.mobile_host.mobile_navigation') }}">
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}"><span>⌂</span>{{ __('messages.concierge.today') }}</a>
+                    <a href="{{ route('admin.reservations.index') }}" class="{{ request()->routeIs('admin.reservations.*', 'admin.bookings.*') ? 'is-active' : '' }}"><span>▤</span>{{ __('messages.admin.reservations') }}</a>
+                    <a href="{{ route('admin.arrivals.index') }}" class="{{ request()->routeIs('admin.arrivals.*') ? 'is-active' : '' }}"><span>↔</span>{{ __('messages.imports.arrivals_title') }}</a>
+                    <a href="{{ route('admin.messages.index') }}" class="{{ request()->routeIs('admin.messages.*') ? 'is-active' : '' }}"><span>✉</span>{{ __('messages.messages.title') }}</a>
+                    <a href="{{ route('admin.reports.index') }}" class="{{ request()->routeIs('admin.reports.*') ? 'is-active' : '' }}"><span>▥</span>{{ __('messages.reports.title') }}</a>
+                </nav>
             @endif
     </body>
 </html>

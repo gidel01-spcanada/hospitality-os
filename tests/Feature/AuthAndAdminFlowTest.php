@@ -384,6 +384,54 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee($reservation->reservation_ref);
     }
 
+    public function test_host_has_mobile_dashboard_reservation_and_occupancy_navigation(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $host = User::query()->where('email', 'host@afrikappart.test')->firstOrFail();
+        $property = $host->establishments()->firstOrFail()->properties()->firstOrFail();
+        $arrival = \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'MOBILE-HOST-ARRIVAL',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDays(2),
+            'adults' => 2,
+            'currency' => 'XOF',
+            'email' => 'mobile-host-guest@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($host)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('admin-stat-action', false)
+            ->assertSee(route('admin.bookings.index', ['movement' => 'arrivals_today']), false)
+            ->assertSee('host-today-agenda', false)
+            ->assertSee('host-bottom-nav', false);
+
+        $this->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('data-booking-filter-panel', false)
+            ->assertSee('booking-mobile-list', false)
+            ->assertSee('booking-mobile-card', false)
+            ->assertSee($arrival->reservation_ref);
+
+        $this->get(route('admin.bookings.index', ['movement' => 'arrivals_today']))
+            ->assertOk()
+            ->assertSee($arrival->reservation_ref)
+            ->assertSee('booking-active-filters', false);
+        $this->get(route('admin.bookings.index', ['view' => 'calendar', 'month' => today()->format('Y-m')]))
+            ->assertOk()
+            ->assertSee('reservation-mobile-agenda', false)
+            ->assertSee('mobile-host-guest@example.test');
+
+        $this->get(route('admin.arrivals.index', ['date' => today()->toDateString()]))
+            ->assertOk()
+            ->assertSee('occupancy-mobile-list', false)
+            ->assertSee('occupancy-mobile-card', false)
+            ->assertSee(__('messages.mobile_host.arrival_today'));
+    }
+
     public function test_concierge_dashboard_shows_unconfirmed_arrival_status(): void
     {
         $this->seed(DatabaseSeeder::class);

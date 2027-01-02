@@ -48,31 +48,22 @@
     .booking-page-header-actions > .btn, .reservation-view-switcher { flex: 1; }
     .reservation-view-switcher .btn { flex: 1; justify-content: center; }
     .booking-filters { grid-template-columns: 1fr; }
-    .booking-filters .admin-filter-actions { align-items: stretch; }
+    .booking-filter-panel > summary { display: flex; }
+    .booking-filter-grid { grid-template-columns: 1fr; }
+    .booking-filters .admin-filter-actions { position: sticky; bottom: 0; align-items: stretch; padding-top: .65rem; background: var(--afrik-surface); }
     .booking-filters .admin-filter-actions .btn { flex: 1; }
     .reservation-calendar-toolbar { display: grid; grid-template-columns: 1fr; text-align: center; }
     .reservation-calendar-toolbar h2 { grid-row: 1; }
-    .reservation-calendar-scroll { margin: 0 -1rem; padding: 0 1rem 0.5rem; }
+    .reservation-calendar-scroll { display: none; }
+    .reservation-mobile-agenda { display: grid; }
 }
 
 @media (max-width: 700px) {
-    .booking-list-section > .admin-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-    .booking-reservations-table, .booking-reservations-table tbody, .booking-reservations-table tr, .booking-reservations-table td { display: block; width: 100%; min-width: 0; }
-    .booking-reservations-table { border-collapse: separate; }
-    .booking-reservations-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .booking-reservations-table tbody { display: grid; gap: 0.9rem; }
-    .booking-reservations-table tr { overflow: hidden; border: 1px solid rgba(15, 91, 76, 0.14); border-radius: 18px; background: var(--afrik-surface); box-shadow: 0 8px 20px rgba(20, 29, 32, 0.05); }
-    .booking-reservations-table td { position: relative; padding: 0.8rem 1rem 0.8rem 43%; min-height: 48px; overflow-wrap: anywhere; border-bottom: 1px solid rgba(19, 31, 35, 0.06); text-align: left !important; }
-    .booking-reservations-table td::before { content: attr(data-label); position: absolute; left: 1rem; top: 0.8rem; width: calc(43% - 1.5rem); color: var(--afrik-muted); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-    .booking-reservations-table td:last-child { border-bottom: 0; }
-    .booking-reservations-table .admin-row-actions { justify-content: flex-start; flex-wrap: wrap; }
-    .booking-reservations-table .admin-table-empty { padding: 1.25rem; }
-    .booking-reservations-table .admin-table-empty::before { display: none; }
+    .booking-list-section > .admin-table-wrap { display: none; }
+    .booking-mobile-list { display: grid; }
 }
 
 @media (max-width: 420px) {
-    .booking-reservations-table td { padding-left: 1rem; padding-top: 2.15rem; }
-    .booking-reservations-table td::before { top: 0.7rem; width: calc(100% - 2rem); }
     .booking-page-header-actions { flex-direction: column; }
     .booking-page-header-actions > .btn, .reservation-view-switcher { width: 100%; }
 }
@@ -107,7 +98,21 @@
 <!-- Filters -->
 <x-card class="booking-list-card">
     <div class="card-body">
-        <form method="GET" action="/admin/bookings" class="booking-filters">
+        @php
+            $activeFilters = collect([
+                'status' => request('status'),
+                'source' => request('source'),
+                'flag' => request('flag'),
+                'date_from' => request('date_from'),
+                'date_to' => request('date_to'),
+                'movement' => request('movement'),
+                'attention' => request('attention'),
+            ])->filter(fn ($value) => filled($value));
+        @endphp
+        <form method="GET" action="{{ route('admin.reservations.index') }}" class="booking-filters" data-booking-filter-form>
+            <input type="hidden" name="view" value="{{ $viewMode }}">
+            @if (request()->filled('movement'))<input type="hidden" name="movement" value="{{ request('movement') }}">@endif
+            @if (request()->filled('attention'))<input type="hidden" name="attention" value="{{ request('attention') }}">@endif
             @if (auth()->user()->isConcierge())
                 <div class="concierge-recent-searches" data-recent-searches hidden aria-label="{{ __('messages.concierge.recent_searches') }}"></div>
             @endif
@@ -121,6 +126,9 @@
                 />
             </div>
 
+            <details class="booking-filter-panel" open data-booking-filter-panel data-active-filter-count="{{ $activeFilters->count() }}">
+                <summary><span>{{ __('messages.mobile_host.filters') }}</span><b>{{ $activeFilters->count() }}</b></summary>
+                <div class="booking-filter-grid">
             <div>
                 <label for="status" style="display: block; font-size: var(--font-sm); font-weight: var(--font-semibold); margin-bottom: var(--space-2);">{{ __('messages.admin.status') }}</label>
                 <select name="status" id="status" class="input-md">
@@ -166,9 +174,34 @@
 
             <div class="admin-filter-actions">
                 <x-button type="submit" variant="primary">{{ __('messages.admin.filter') }}</x-button>
-                <x-button tag="a" href="/admin/bookings" variant="secondary">{{ __('messages.admin.reset') }}</x-button>
+                <x-button tag="a" href="{{ route('admin.reservations.index') }}" variant="secondary">{{ __('messages.admin.reset') }}</x-button>
             </div>
+                </div>
+            </details>
         </form>
+        @if ($activeFilters->isNotEmpty())
+            <div class="booking-active-filters" aria-label="{{ __('messages.mobile_host.active_filters') }}">
+                @foreach ($activeFilters as $key => $value)
+                    @php
+                        $filterValue = match ($key) {
+                            'status' => __('messages.admin.status_' . $value),
+                            'source' => __('messages.imports.source_' . $value),
+                            'movement' => $value === 'arrivals_today' ? __('messages.mobile_host.arrivals_today') : __('messages.mobile_host.departures_today'),
+                            'attention' => __('messages.mobile_host.payment_attention'),
+                            'flag' => match ($value) {
+                                'needs_review' => __('messages.imports.badge_review'),
+                                'modified' => __('messages.imports.badge_modified'),
+                                default => __('messages.imports.badge_updated'),
+                            },
+                            default => str_replace('_', ' ', $value),
+                        };
+                    @endphp
+                    <a href="{{ route('admin.reservations.index', array_merge(request()->except([$key, 'page']), ['view' => $viewMode])) }}">
+                        {{ __('messages.mobile_host.filter_' . $key) }}: {{ $filterValue }} <span aria-hidden="true">×</span>
+                    </a>
+                @endforeach
+            </div>
+        @endif
     </div>
     <div class="booking-list-section">
 @if ($viewMode === 'calendar')
@@ -177,6 +210,29 @@
             <a class="btn btn-ghost btn-small" href="{{ route('admin.bookings.index', array_merge(request()->except(['view', 'month']), ['view' => 'calendar', 'month' => $calendarMonth->copy()->subMonth()->format('Y-m')])) }}">{{ __('messages.admin.previous_month') }}</a>
             <h2>{{ $calendarMonth->translatedFormat('F Y') }}</h2>
             <a class="btn btn-ghost btn-small" href="{{ route('admin.bookings.index', array_merge(request()->except(['view', 'month']), ['view' => 'calendar', 'month' => $calendarMonth->copy()->addMonth()->format('Y-m')])) }}">{{ __('messages.admin.next_month') }}</a>
+        </div>
+        @php
+            $agendaGroups = $calendarReservations
+                ->filter(fn ($booking) => $booking->check_in->isSameMonth($calendarMonth))
+                ->groupBy(fn ($booking) => $booking->check_in->toDateString());
+        @endphp
+        <div class="reservation-mobile-agenda">
+            @forelse ($agendaGroups as $date => $dayBookings)
+                <section class="reservation-mobile-agenda-day">
+                    <h3><time datetime="{{ $date }}">{{ \Carbon\Carbon::parse($date)->translatedFormat('l d M') }}</time><span>{{ $dayBookings->count() }}</span></h3>
+                    @foreach ($dayBookings as $booking)
+                        <a class="reservation-mobile-agenda-card" href="{{ route('admin.reservations.show', $booking) }}">
+                            <span>
+                                <strong>{{ $booking->guest?->full_name ?: $booking->email ?: __('messages.imports.anonymous_guest') }}</strong>
+                                <small>{{ $booking->property?->name }} · {{ $booking->check_in->translatedFormat('d M') }} → {{ $booking->check_out->translatedFormat('d M') }}</small>
+                            </span>
+                            <x-badge variant="{{ in_array($booking->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $booking->status) }}</x-badge>
+                        </a>
+                    @endforeach
+                </section>
+            @empty
+                <p class="admin-table-empty">{{ __('messages.admin.no_reservations') }}</p>
+            @endforelse
         </div>
         <div class="reservation-calendar-scroll">
             <div class="reservation-calendar-grid">
@@ -207,6 +263,52 @@
     </section>
 @else
 <!-- Bookings Table -->
+    <div class="booking-mobile-list">
+        @forelse ($bookings as $booking)
+            @php
+                $mobileStatusColors = [
+                    'unconfirmed' => 'warning', 'pending' => 'warning', 'pending_payment' => 'warning',
+                    'pending_validation' => 'warning', 'confirmed' => 'success', 'cancelled' => 'error',
+                    'no_show' => 'error', 'completed' => 'info', 'checked_in' => 'success',
+                ];
+            @endphp
+            <article class="booking-mobile-card">
+                <div class="booking-mobile-card-top">
+                    <div>
+                        <h3>{{ $booking->guest?->full_name ?: $booking->email ?: __('messages.imports.anonymous_guest') }}</h3>
+                        <p>{{ $booking->property?->name ?? __('messages.common.not_available') }}</p>
+                    </div>
+                    <x-badge variant="{{ $mobileStatusColors[$booking->status] ?? 'neutral' }}" size="sm">{{ __('messages.admin.status_' . $booking->status) }}</x-badge>
+                </div>
+                <div class="booking-mobile-facts">
+                    <span><b>{{ $booking->check_in->translatedFormat('d M') }}</b> → {{ $booking->check_out->translatedFormat('d M') }}</span>
+                    <span>{{ trans_choice('messages.mobile_host.nights', $booking->check_in->diffInDays($booking->check_out), ['count' => $booking->check_in->diffInDays($booking->check_out)]) }}</span>
+                    <strong>
+                        @if ($booking->isImported())
+                            @include('admin.reservations.partials.price', ['reservation' => $booking])
+                        @else
+                            {{ $booking->total_amount !== null ? number_format((float) $booking->total_amount, 0, ',', ' ') . ' ' . $booking->currency : __('messages.common.to_be_announced') }}
+                        @endif
+                    </strong>
+                </div>
+                <div class="booking-mobile-meta">
+                    <small>{{ $booking->reservation_ref }}</small>
+                    @if ($booking->isImported())<span>@include('admin.reservations.partials.import-badges', ['reservation' => $booking])</span>@endif
+                </div>
+                <div class="booking-mobile-actions">
+                    @if ($booking->guest?->phone)
+                        <a class="btn btn-ghost btn-small booking-mobile-icon" href="tel:{{ preg_replace('/[^0-9+]/', '', $booking->guest->phone) }}" aria-label="{{ __('messages.admin.phone') }}">☎</a>
+                    @endif
+                    <a class="btn btn-primary btn-small" href="{{ route('admin.reservations.show', $booking) }}">{{ __('messages.admin.view') }}</a>
+                    @if (auth()->user()?->canCreateReservations())
+                        <a class="btn btn-ghost btn-small" href="{{ route('admin.reservations.edit', $booking) }}">{{ __('messages.admin.edit') }}</a>
+                    @endif
+                </div>
+            </article>
+        @empty
+            <div class="admin-table-empty"><p>{{ __('messages.admin.no_reservations') }}</p></div>
+        @endforelse
+    </div>
     <div class="admin-table-wrap" tabindex="0" role="region" aria-label="{{ __('messages.admin.reservations') }}">
         <table class="admin-table booking-reservations-table">
         <thead>
