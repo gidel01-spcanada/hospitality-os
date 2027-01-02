@@ -48,6 +48,17 @@
         </section>
     @endif
 
+    <section class="concierge-metrics" aria-label="{{ __('messages.concierge.daily_metrics') }}">
+        @foreach ($operationsMetrics as $metric)
+            @php($percent = $metric['total'] > 0 ? min(100, round(($metric['completed'] / $metric['total']) * 100)) : 100)
+            <article class="concierge-metric-card metric-{{ $metric['key'] }}">
+                <div><strong>{{ $metric['completed'] }}</strong><span>/ {{ $metric['total'] }}</span></div>
+                <p>{{ $metric['label'] }}</p>
+                <i><b style="width: {{ $percent }}%"></b></i>
+            </article>
+        @endforeach
+    </section>
+
     @if ($todayCleaningVisits->isNotEmpty())
         @php($cleaningShareText = $todayCleaningVisits->map(fn ($visit) => __('messages.cleaning.text_schedule_line', ['time' => $visit->scheduled_at->format('H:i'), 'property' => $visit->property->name, 'assignee' => $visit->assignee_name, 'duration' => $visit->duration_minutes, 'instructions' => filled($visit->instructions) ? ' · ' . $visit->instructions : '']))->prepend(__('messages.cleaning.text_schedule_heading', ['date' => today()->translatedFormat('l d M Y')]))->implode(PHP_EOL))
         <div class="concierge-cleaning-share">

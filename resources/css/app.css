@@ -1047,6 +1047,58 @@ button, input, select {
     background: #edf7f3;
 }
 
+.concierge-metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0.75rem 0;
+}
+
+.concierge-metric-card {
+    min-width: 0;
+    padding: 0.7rem;
+    border: 1px solid var(--afrik-line);
+    border-radius: 14px;
+    background: white;
+}
+
+.concierge-metric-card > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+}
+
+.concierge-metric-card strong {
+    color: var(--afrik-emerald);
+    font-size: 1.15rem;
+}
+
+.concierge-metric-card span,
+.concierge-metric-card p {
+    color: var(--afrik-muted);
+}
+
+.concierge-metric-card p {
+    min-height: 2.4em;
+    margin: 0.25rem 0 0.5rem;
+    font-size: 0.72rem;
+}
+
+.concierge-metric-card i {
+    display: block;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e4e7ec;
+}
+
+.concierge-metric-card i b {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--afrik-emerald);
+}
+
 .concierge-alert-optin {
     display: flex;
     align-items: center;
@@ -1236,6 +1288,10 @@ button, input, select {
 
 .concierge-bottom-nav {
     display: none;
+}
+
+.concierge-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .concierge-handover-page {

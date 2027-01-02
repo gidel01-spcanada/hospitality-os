@@ -129,6 +129,7 @@ class AdminController extends Controller
                 ]);
             }
             $attentionItems = $attentionItems->sortBy('priority')->take(6)->values();
+            $operationsMetrics = \App\Support\ConciergeDailyMetrics::make($operationalReservations, $todayCleaningVisits, $today, $tenantId);
             request()->attributes->set('concierge_attention_count', $attentionItems->count());
 
             return view('admin.dashboard', compact(
@@ -143,6 +144,7 @@ class AdminController extends Controller
                 'messageThreads',
                 'todayCleaningVisits',
                 'attentionItems',
+                'operationsMetrics',
                 'deferredPaymentReservations',
             ));
         }

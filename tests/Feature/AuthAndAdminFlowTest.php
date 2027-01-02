@@ -379,6 +379,8 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee(__('messages.admin.status_unconfirmed'))
             ->assertSee(__('messages.concierge.attention_title'))
             ->assertSee(__('messages.concierge.attention_unconfirmed'))
+            ->assertSee('concierge-metrics', false)
+            ->assertSee(__('messages.concierge.metrics_checkins'))
             ->assertSee('data-operations-alert-optin', false)
             ->assertSee('data-operations-notification-button', false)
             ->assertSee('/manifest.webmanifest', false);
