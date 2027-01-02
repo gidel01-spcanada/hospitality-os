@@ -1047,6 +1047,37 @@ button, input, select {
     background: #edf7f3;
 }
 
+.concierge-shift-handoff {
+    margin: 0.75rem 0;
+    padding: 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.18);
+    border-radius: 16px;
+    background: white;
+}
+
+.concierge-shift-handoff > div > span {
+    display: block;
+    color: var(--afrik-muted);
+    font-size: 0.8rem;
+}
+
+.concierge-shift-handoff textarea {
+    width: 100%;
+    min-height: 92px;
+    margin-top: 0.75rem;
+    border: 1px solid rgba(19, 31, 35, 0.2);
+    border-radius: 10px;
+    padding: 0.75rem;
+    font-size: 16px;
+}
+
+.concierge-shift-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
 .concierge-metrics {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

@@ -59,6 +59,22 @@
         @endforeach
     </section>
 
+    <section class="concierge-shift-handoff">
+        <div>
+            <strong>{{ __('messages.concierge.shift_handoff') }}</strong>
+            <span>{{ __('messages.concierge.shift_handoff_help') }}</span>
+        </div>
+        <form method="POST" action="{{ route('admin.shift-handoff.store') }}">
+            @csrf
+            <textarea name="note" rows="3" maxlength="3000" required placeholder="{{ __('messages.concierge.shift_note_placeholder') }}">{{ old('note', $latestHandoff?->note) }}</textarea>
+            <div class="concierge-shift-actions">
+                <button type="button" class="btn btn-ghost" data-copy-text="{{ $shiftSummary }}" data-copy-success="{{ __('messages.concierge.shift_copied') }}" data-copy-error="{{ __('messages.concierge.shift_copy_failed') }}">{{ __('messages.concierge.copy_shift') }}</button>
+                <a class="btn btn-ghost whatsapp-action" href="https://wa.me/?text={{ urlencode($shiftSummary) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.concierge.share_shift') }}</a>
+                <button type="submit" class="btn btn-primary">{{ __('messages.concierge.save_shift') }}</button>
+            </div>
+        </form>
+    </section>
+
     @if ($todayCleaningVisits->isNotEmpty())
         @php($cleaningShareText = $todayCleaningVisits->map(fn ($visit) => __('messages.cleaning.text_schedule_line', ['time' => $visit->scheduled_at->format('H:i'), 'property' => $visit->property->name, 'assignee' => $visit->assignee_name, 'duration' => $visit->duration_minutes, 'instructions' => filled($visit->instructions) ? ' · ' . $visit->instructions : '']))->prepend(__('messages.cleaning.text_schedule_heading', ['date' => today()->translatedFormat('l d M Y')]))->implode(PHP_EOL))
         <div class="concierge-cleaning-share">

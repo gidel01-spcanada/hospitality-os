@@ -144,6 +144,16 @@ class AdminController extends Controller
             }
             $attentionItems = $attentionItems->sortBy('priority')->take(6)->values();
             $operationsMetrics = \App\Support\ConciergeDailyMetrics::make($operationalReservations, $todayCleaningVisits, $today, $tenantId);
+            $latestHandoff = \App\Models\ConciergeShiftHandoff::query()
+                ->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId))
+                ->latest()
+                ->first();
+            $shiftSummary = \App\Support\ConciergeShiftSummary::make(
+                $operationsMetrics,
+                $attentionItems,
+                $today->translatedFormat('l d M Y'),
+                $latestHandoff?->note,
+            );
             request()->attributes->set('concierge_attention_count', $attentionItems->count());
 
             return view('admin.dashboard', compact(
@@ -160,6 +170,8 @@ class AdminController extends Controller
                 'attentionItems',
                 'operationsMetrics',
                 'deferredPaymentReservations',
+                'latestHandoff',
+                'shiftSummary',
             ));
         }
 
@@ -228,6 +240,24 @@ class AdminController extends Controller
         $request->session()->put('concierge_mode', ! (bool) $request->session()->get('concierge_mode', false));
 
         return redirect()->route('admin.dashboard');
+    }
+
+    public function storeShiftHandoff(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user?->canManageReservations(), 403);
+        $validated = $request->validate(['note' => ['required', 'string', 'max:3000']]);
+        $tenantId = app(CurrentTenant::class)->id()
+            ?? ($user->isConciergeMode() ? \App\Models\Tenant::query()->where('status', 'active')->value('id') : null);
+        abort_unless($tenantId, 422);
+        \App\Models\ConciergeShiftHandoff::query()->create([
+            'tenant_id' => $tenantId,
+            'created_by' => $user->id,
+            'shift_date' => today(),
+            'note' => trim($validated['note']),
+        ]);
+
+        return redirect()->route('admin.dashboard')->with('status', __('messages.concierge.shift_saved'));
     }
 
     public function settings(): View

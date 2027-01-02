@@ -381,9 +381,28 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee(__('messages.concierge.attention_unconfirmed'))
             ->assertSee('concierge-metrics', false)
             ->assertSee(__('messages.concierge.metrics_checkins'))
+            ->assertSee(__('messages.concierge.shift_handoff'))
             ->assertSee('data-operations-alert-optin', false)
             ->assertSee('data-operations-notification-button', false)
             ->assertSee('/manifest.webmanifest', false);
+    }
+
+    public function test_concierge_can_save_shift_handoff_note(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+
+        $this->actingAs($concierge)
+            ->post(route('admin.shift-handoff.store'), ['note' => 'Apartment 401 keys are at reception.'])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertDatabaseHas('concierge_shift_handoffs', [
+            'created_by' => $concierge->id,
+            'note' => 'Apartment 401 keys are at reception.',
+        ]);
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Apartment 401 keys are at reception.');
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('reservations', 'payment_due_at'));
     }
 
