@@ -120,16 +120,38 @@ if (handoverForm) {
 	const submitButton = handoverForm.querySelector('[data-handover-submit]');
 	const connectionStatus = handoverForm.querySelector('[data-handover-connection-status]');
 	const evidenceSummary = handoverForm.querySelector('[data-evidence-summary-text]');
+	const missingList = handoverForm.querySelector('[data-handover-missing-list]');
+	const summaryToggle = handoverForm.querySelector('[data-handover-summary-toggle]');
+	const retryButton = handoverForm.querySelector('[data-handover-retry]');
 
 	const updateEvidenceSummary = () => {
-		const complete = evidenceInputs.filter((input) => input.type === 'checkbox' ? input.checked : input.type === 'file' ? input.files?.length > 0 : input.value.trim() !== '').length;
+		const completeInputs = evidenceInputs.filter((input) => input.type === 'checkbox' ? input.checked : input.type === 'file' ? input.files?.length > 0 : input.value.trim() !== '');
+		const complete = completeInputs.length;
 		if (evidenceSummary) evidenceSummary.textContent = `${complete} / ${evidenceInputs.length}`;
 		const ready = complete === evidenceInputs.length;
 		submitButton?.toggleAttribute('data-evidence-ready', ready);
+		if (missingList) {
+			missingList.replaceChildren();
+			evidenceInputs.filter((input) => !completeInputs.includes(input)).forEach((input) => {
+				const item = document.createElement('li');
+				item.textContent = input.closest('label')?.textContent.trim().replace(/\s+/g, ' ') || input.name;
+				missingList.appendChild(item);
+			});
+		}
 	};
 	evidenceInputs.forEach((input) => input.addEventListener('input', updateEvidenceSummary));
 	evidenceInputs.forEach((input) => input.addEventListener('change', updateEvidenceSummary));
 	updateEvidenceSummary();
+	summaryToggle?.addEventListener('click', () => {
+		const expanded = summaryToggle.getAttribute('aria-expanded') === 'true';
+		summaryToggle.setAttribute('aria-expanded', String(!expanded));
+		if (missingList) missingList.hidden = expanded;
+	});
+	document.querySelectorAll('[data-concierge-step-jump]').forEach((button) => {
+		button.addEventListener('click', () => {
+			handoverForm.querySelectorAll('.concierge-step-card')[Number(button.dataset.conciergeStepJump)]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+	});
 
 	const updateConnection = () => {
 		const online = navigator.onLine;
@@ -199,6 +221,7 @@ if (handoverForm) {
 			try { localStorage.removeItem(draftKey); } catch {}
 			window.location.assign('/admin');
 		} catch {
+			if (retryButton) retryButton.hidden = false;
 			if (navigator.onLine) {
 				handoverForm.submit();
 				return;
@@ -209,6 +232,14 @@ if (handoverForm) {
 			}
 			if (connectionStatus) connectionStatus.textContent = handoverForm.dataset.queuedLabel;
 		}
+	});
+	retryButton?.addEventListener('click', async () => {
+		retryButton.disabled = true;
+		if (connectionStatus) connectionStatus.textContent = handoverForm.dataset.syncingLabel;
+		const synced = await syncHandoverQueue().catch(() => false);
+		retryButton.disabled = false;
+		if (synced) window.location.assign('/admin');
+		else if (connectionStatus) connectionStatus.textContent = handoverForm.dataset.queuedLabel;
 	});
 
 	const updateProgress = () => {

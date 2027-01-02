@@ -1223,6 +1223,51 @@ button, input, select {
     font-weight: 800;
 }
 
+.concierge-step-nav {
+    display: flex;
+    gap: 0.45rem;
+    position: sticky;
+    top: 0.45rem;
+    z-index: 25;
+    overflow-x: auto;
+    padding: 0.5rem 0;
+    scrollbar-width: none;
+}
+
+.concierge-step-nav button {
+    display: grid;
+    min-width: 64px;
+    min-height: 54px;
+    place-items: center;
+    border: 1px solid rgba(15, 91, 76, 0.18);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--afrik-emerald);
+}
+
+.concierge-step-nav button span {
+    font-size: 1rem;
+    font-weight: 900;
+}
+
+.concierge-step-nav small {
+    max-width: 4.5rem;
+    overflow: hidden;
+    color: var(--afrik-muted);
+    font-size: 0.62rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.concierge-evidence-summary ul {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    color: #b42318;
+    font-size: 0.8rem;
+}
+
 .concierge-progress > div {
     height: 7px;
     overflow: hidden;

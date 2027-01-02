@@ -22,6 +22,11 @@
         <input type="hidden" name="submission_id" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
         @if ($isCheckIn)
+            <nav class="concierge-step-nav" aria-label="{{ __('messages.concierge.step_navigation') }}">
+                @foreach ([__('messages.concierge.verify_guest'), __('messages.concierge.contract_payment'), __('messages.concierge.arrival_meter'), __('messages.concierge.apartment_tour'), __('messages.admin.wifi_configuration')] as $stepLabel)
+                    <button type="button" data-concierge-step-jump="{{ $loop->index }}" aria-label="{{ $stepLabel }}"><span>{{ $loop->iteration }}</span><small>{{ $stepLabel }}</small></button>
+                @endforeach
+            </nav>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">1</span>
                 <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.verify_guest') }}</h2><p>{{ __('messages.welcome_guide.card_2_body') }}</p></div>
@@ -52,6 +57,11 @@
                 @if ($reservation->property?->wifi_ssid)<code>{{ $reservation->property->wifi_password }}</code>@endif
             </section>
         @else
+            <nav class="concierge-step-nav" aria-label="{{ __('messages.concierge.step_navigation') }}">
+                @foreach ([__('messages.concierge.departure_meter'), __('messages.handover.electricity_amount'), __('messages.handover.closing_balance_amount'), __('messages.concierge.departure_review')] as $stepLabel)
+                    <button type="button" data-concierge-step-jump="{{ $loop->index }}" aria-label="{{ $stepLabel }}"><span>{{ $loop->iteration }}</span><small>{{ $stepLabel }}</small></button>
+                @endforeach
+            </nav>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">1</span>
                 <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.departure_meter') }}</h2></div>
@@ -85,11 +95,14 @@
         <section class="concierge-evidence-summary" data-evidence-summary>
             <strong>{{ __('messages.concierge.evidence_summary') }}</strong>
             <span data-evidence-summary-text>{{ __('messages.concierge.evidence_pending') }}</span>
+            <button type="button" class="btn btn-ghost btn-small" data-handover-summary-toggle aria-expanded="false">{{ __('messages.concierge.review_before_submit') }}</button>
+            <ul data-handover-missing-list hidden></ul>
         </section>
 
         <div class="concierge-sticky-submit">
             <p class="concierge-draft-status" data-handover-draft-status role="status" aria-live="polite"></p>
             <p class="concierge-connection-status" data-handover-connection-status role="status" aria-live="polite"></p>
+            <button type="button" class="btn btn-ghost btn-full" data-handover-retry hidden>{{ __('messages.concierge.retry_upload') }}</button>
             <button type="submit" class="btn btn-primary btn-full" data-handover-submit data-online-label="{{ $isCheckIn ? __('messages.concierge.complete_checkin') : __('messages.concierge.complete_checkout') }}" data-offline-label="{{ __('messages.concierge.offline_waiting') }}" data-uploading-label="{{ __('messages.concierge.uploading_evidence') }}">{{ $isCheckIn ? __('messages.concierge.complete_checkin') : __('messages.concierge.complete_checkout') }}</button>
         </div>
     </form>
