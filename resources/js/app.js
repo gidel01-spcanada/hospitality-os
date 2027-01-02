@@ -40,6 +40,30 @@ if (handoverForm) {
 	const draftStatus = handoverForm.querySelector('[data-handover-draft-status]');
 	const draftFields = Array.from(handoverForm.querySelectorAll('[data-draft-field]'));
 	const checkboxFields = Array.from(handoverForm.querySelectorAll('.concierge-confirm-check input[type="checkbox"]'));
+	const evidenceInputs = Array.from(handoverForm.querySelectorAll('[data-evidence-input]'));
+	const submitButton = handoverForm.querySelector('[data-handover-submit]');
+	const connectionStatus = handoverForm.querySelector('[data-handover-connection-status]');
+	const evidenceSummary = handoverForm.querySelector('[data-evidence-summary-text]');
+
+	const updateEvidenceSummary = () => {
+		const complete = evidenceInputs.filter((input) => input.type === 'checkbox' ? input.checked : input.type === 'file' ? input.files?.length > 0 : input.value.trim() !== '').length;
+		if (evidenceSummary) evidenceSummary.textContent = `${complete} / ${evidenceInputs.length}`;
+		const ready = complete === evidenceInputs.length;
+		submitButton?.toggleAttribute('data-evidence-ready', ready);
+	};
+	evidenceInputs.forEach((input) => input.addEventListener('input', updateEvidenceSummary));
+	evidenceInputs.forEach((input) => input.addEventListener('change', updateEvidenceSummary));
+	updateEvidenceSummary();
+
+	const updateConnection = () => {
+		const online = navigator.onLine;
+		if (submitButton) submitButton.disabled = !online;
+		if (submitButton) submitButton.textContent = online ? submitButton.dataset.onlineLabel : submitButton.dataset.offlineLabel;
+		if (connectionStatus) connectionStatus.textContent = online ? '' : handoverForm.dataset.offlineMessage;
+	};
+	window.addEventListener('online', updateConnection);
+	window.addEventListener('offline', updateConnection);
+	updateConnection();
 
 	try {
 		const restored = JSON.parse(localStorage.getItem(draftKey) || '{}');
@@ -77,7 +101,12 @@ if (handoverForm) {
 		saveTimer = window.setTimeout(saveDraft, 250);
 	}));
 	handoverForm.addEventListener('submit', () => {
+		if (!navigator.onLine) return;
 		try { localStorage.removeItem(draftKey); } catch {}
+		if (submitButton) {
+			submitButton.disabled = true;
+			submitButton.textContent = submitButton.dataset.uploadingLabel;
+		}
 	});
 
 	const updateProgress = () => {

@@ -13,36 +13,37 @@
         <div class="concierge-progress"><span>{{ $isCheckIn ? 1 : 1 }}</span><div><i style="width: 12%"></i></div><span>{{ $isCheckIn ? 6 : 5 }}</span></div>
     </header>
 
-    <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}" enctype="multipart/form-data" class="concierge-handover-form" data-concierge-handover-form data-draft-key="concierge-handover-{{ $reservation->id }}-{{ $stage }}" data-draft-saved-label="{{ __('messages.concierge.draft_saved') }}" data-draft-restored-label="{{ __('messages.concierge.draft_restored') }}">
+    <form method="POST" action="{{ route('admin.reservations.arrival.update', $reservation) }}" enctype="multipart/form-data" class="concierge-handover-form" data-concierge-handover-form data-draft-key="concierge-handover-{{ $reservation->id }}-{{ $stage }}" data-draft-saved-label="{{ __('messages.concierge.draft_saved') }}" data-draft-restored-label="{{ __('messages.concierge.draft_restored') }}" data-offline-message="{{ __('messages.concierge.offline_saved') }}">
         @csrf
         @method('PATCH')
         <input type="hidden" name="action" value="{{ $isCheckIn ? 'arrived' : 'departed' }}">
+        <input type="hidden" name="guided" value="1">
         <input type="hidden" name="return_to_dashboard" value="1">
 
         @if ($isCheckIn)
             <section class="concierge-step-card">
                 <span class="concierge-step-number">1</span>
                 <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.verify_guest') }}</h2><p>{{ __('messages.welcome_guide.card_2_body') }}</p></div>
-                <label>{{ __('messages.handover.customer_ids') }}<input name="customer_id_photos[]" type="file" accept="image/*" capture="environment" multiple data-photo-preview-input></label>
+                <label>{{ __('messages.handover.customer_ids') }}<input name="customer_id_photos[]" type="file" accept="image/*" capture="environment" multiple required data-photo-preview-input data-evidence-input></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">2</span>
                 <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.contract_payment') }}</h2><p>{{ __('messages.welcome_guide.card_3_body') }}</p></div>
-                <label>{{ __('messages.handover.signed_contract') }}<input name="signed_contract_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
+                <label>{{ __('messages.handover.signed_contract') }}<input name="signed_contract_photo" type="file" accept="image/*" capture="environment" required data-photo-preview-input data-evidence-input></label>
                 <label>{{ __('messages.handover.payment_type') }}<select name="arrival_payment_type" data-draft-field><option value="deposit">{{ __('messages.handover.deposit') }}</option><option value="payment">{{ __('messages.handover.payment') }}</option></select></label>
-                <label>{{ __('messages.handover.payment_amount') }} ({{ $reservation->currency }})<input name="arrival_payment_amount" type="number" min="0" step="0.01" inputmode="decimal" data-draft-field></label>
+                <label>{{ __('messages.handover.payment_amount') }} ({{ $reservation->currency }})<input name="arrival_payment_amount" type="number" min="0" step="0.01" inputmode="decimal" data-draft-field data-evidence-input></label>
                 <label>{{ __('messages.handover.payment_photo') }}<input name="arrival_payment_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">3</span>
                 <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.arrival_meter') }}</h2><p>{{ __('messages.welcome_guide.card_4_body') }}</p></div>
-                <label>{{ __('messages.handover.meter_reading') }}<input name="arrival_meter_reading" type="text" inputmode="decimal" maxlength="50" data-draft-field></label>
-                <label>{{ __('messages.handover.meter_photo') }}<input name="arrival_meter_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
+                <label>{{ __('messages.handover.meter_reading') }}<input name="arrival_meter_reading" type="text" inputmode="decimal" maxlength="50" required data-draft-field data-evidence-input></label>
+                <label>{{ __('messages.handover.meter_photo') }}<input name="arrival_meter_photo" type="file" accept="image/*" capture="environment" required data-photo-preview-input data-evidence-input></label>
             </section>
             <section class="concierge-step-card concierge-review-card">
                 <span class="concierge-step-number">4</span>
                 <div><h2>{{ __('messages.concierge.apartment_tour') }}</h2><p>{{ __('messages.welcome_guide.card_5_body') }}</p></div>
-                <label class="concierge-confirm-check"><input type="checkbox" required> <span>{{ __('messages.concierge.tour_confirmed') }}</span></label>
+                <label class="concierge-confirm-check"><input type="checkbox" name="tour_confirmed" value="1" required data-evidence-input> <span>{{ __('messages.concierge.tour_confirmed') }}</span></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">5</span>
@@ -53,8 +54,8 @@
             <section class="concierge-step-card">
                 <span class="concierge-step-number">1</span>
                 <div><span class="concierge-requirement is-required">{{ __('messages.concierge.required') }}</span><h2>{{ __('messages.concierge.departure_meter') }}</h2></div>
-                <label>{{ __('messages.handover.meter_reading') }}<input name="departure_meter_reading" type="text" inputmode="decimal" maxlength="50" data-draft-field></label>
-                <label>{{ __('messages.handover.meter_photo') }}<input name="departure_meter_photo" type="file" accept="image/*" capture="environment" data-photo-preview-input></label>
+                <label>{{ __('messages.handover.meter_reading') }}<input name="departure_meter_reading" type="text" inputmode="decimal" maxlength="50" required data-draft-field data-evidence-input></label>
+                <label>{{ __('messages.handover.meter_photo') }}<input name="departure_meter_photo" type="file" accept="image/*" capture="environment" required data-photo-preview-input data-evidence-input></label>
             </section>
             <section class="concierge-step-card">
                 <span class="concierge-step-number">2</span>
@@ -71,13 +72,19 @@
             <section class="concierge-step-card concierge-review-card">
                 <span class="concierge-step-number">4</span>
                 <div><h2>{{ __('messages.concierge.departure_review') }}</h2><p>{{ __('messages.concierge.departure_review_help') }}</p></div>
-                <label class="concierge-confirm-check"><input type="checkbox" required> <span>{{ __('messages.concierge.departure_confirmed') }}</span></label>
+                <label class="concierge-confirm-check"><input type="checkbox" name="departure_review_confirmed" value="1" required data-evidence-input> <span>{{ __('messages.concierge.departure_confirmed') }}</span></label>
             </section>
         @endif
 
+        <section class="concierge-evidence-summary" data-evidence-summary>
+            <strong>{{ __('messages.concierge.evidence_summary') }}</strong>
+            <span data-evidence-summary-text>{{ __('messages.concierge.evidence_pending') }}</span>
+        </section>
+
         <div class="concierge-sticky-submit">
             <p class="concierge-draft-status" data-handover-draft-status role="status" aria-live="polite"></p>
-            <button type="submit" class="btn btn-primary btn-full">{{ $isCheckIn ? __('messages.concierge.complete_checkin') : __('messages.concierge.complete_checkout') }}</button>
+            <p class="concierge-connection-status" data-handover-connection-status role="status" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary btn-full" data-handover-submit data-online-label="{{ $isCheckIn ? __('messages.concierge.complete_checkin') : __('messages.concierge.complete_checkout') }}" data-offline-label="{{ __('messages.concierge.offline_waiting') }}" data-uploading-label="{{ __('messages.concierge.uploading_evidence') }}">{{ $isCheckIn ? __('messages.concierge.complete_checkin') : __('messages.concierge.complete_checkout') }}</button>
         </div>
     </form>
 </div>

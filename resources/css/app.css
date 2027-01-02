@@ -1207,6 +1207,26 @@ button, input, select {
     text-align: center;
 }
 
+.concierge-connection-status {
+    min-height: 1rem;
+    margin: 0;
+    color: var(--color-warning-700);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.concierge-evidence-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.18);
+    border-radius: 14px;
+    background: #edf7f3;
+}
+
 .concierge-photo-preview {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

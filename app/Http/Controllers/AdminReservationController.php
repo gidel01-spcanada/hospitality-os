@@ -186,6 +186,9 @@ class AdminReservationController extends Controller
         $this->ownedReservation($reservation);
         $validated = $request->validate([
             'action' => ['required', 'in:arrived,departed,undo_arrived,undo_departed,reviewed'],
+            'guided' => ['nullable', 'boolean'],
+            'tour_confirmed' => ['sometimes', 'accepted'],
+            'departure_review_confirmed' => ['sometimes', 'accepted'],
             'arrival_meter_reading' => ['nullable', 'string', 'max:50'],
             'arrival_meter_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'customer_id_photos' => ['nullable', 'array', 'max:10'],
@@ -202,6 +205,14 @@ class AdminReservationController extends Controller
             'closing_balance_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
         $action = $validated['action'];
+        if ($request->boolean('guided')) {
+            if ($action === 'arrived' && ! $request->boolean('tour_confirmed')) {
+                throw ValidationException::withMessages(['tour_confirmed' => __('messages.concierge.tour_required')]);
+            }
+            if ($action === 'departed' && ! $request->boolean('departure_review_confirmed')) {
+                throw ValidationException::withMessages(['departure_review_confirmed' => __('messages.concierge.departure_review_required')]);
+            }
+        }
         if ($action === 'reviewed') {
             abort_unless($reservation->isImported(), 404);
             $reservation->update(['needs_review_reason' => null]);

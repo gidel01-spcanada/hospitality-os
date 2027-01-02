@@ -444,12 +444,16 @@ class ReservationCsvImportTest extends TestCase
             ->assertSee('data-photo-preview-input', false)
             ->assertSee('data-draft-field', false)
             ->assertSee(__('messages.concierge.required'))
+            ->assertSee('data-evidence-summary', false)
+            ->assertSee('data-handover-connection-status', false)
             ->assertSee('concierge-sticky-submit', false);
 
         $this->patch(route('admin.reservations.arrival.update', $reservation), [
             'action' => 'arrived',
+            'guided' => 1,
             'return_to_dashboard' => 1,
             'arrival_meter_reading' => '00420.5',
+            'tour_confirmed' => 1,
         ])->assertRedirect(route('admin.dashboard'));
 
         $this->actingAs($this->concierge)
@@ -459,8 +463,10 @@ class ReservationCsvImportTest extends TestCase
 
         $this->patch(route('admin.reservations.arrival.update', $reservation), [
             'action' => 'departed',
+            'guided' => 1,
             'return_to_dashboard' => 1,
             'departure_meter_reading' => '00460.5',
+            'departure_review_confirmed' => 1,
         ])->assertRedirect(route('admin.dashboard'));
         $this->assertSame('completed', $reservation->fresh()->status);
     }
