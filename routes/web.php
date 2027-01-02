@@ -163,6 +163,7 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
         Route::put('/admin/reservations/{reservation}', [AdminReservationController::class, 'update'])->name('admin.reservations.update');
         Route::patch('/admin/reservations/{reservation}/arrival', [AdminReservationController::class, 'updateArrival'])->name('admin.reservations.arrival.update');
         Route::get('/admin/reservations/{reservation}/handover/{stage}', [AdminReservationController::class, 'handover'])->name('admin.reservations.handover');
+        Route::get('/admin/reservations/{reservation}/collect-payment', [AdminReservationController::class, 'collectPayment'])->name('admin.reservations.collect-payment');
         Route::put('/admin/reservations/{reservation}/welcome-guide', [AdminReservationController::class, 'updateWelcomeGuide'])->name('admin.reservations.welcome-guide.update');
         Route::patch('/admin/reservations/{reservation}/welcome-checklist', [AdminReservationController::class, 'updateWelcomeChecklist'])->name('admin.reservations.welcome-checklist.update');
         Route::get('/admin/reservations/{reservation}/handover-documents/{handoverDocument}', [AdminReservationController::class, 'handoverDocument'])->name('admin.reservations.handover-document');

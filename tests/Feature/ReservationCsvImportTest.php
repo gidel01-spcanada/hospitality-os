@@ -508,8 +508,14 @@ class ReservationCsvImportTest extends TestCase
     public function test_concierge_can_defer_and_collect_payment_after_checkin(): void
     {
         Storage::fake('local');
+        $guest = \App\Models\ReservationGuest::query()->create([
+            'full_name' => 'Deferred Payment Guest',
+            'email' => 'deferred-payment@example.test',
+            'phone' => '+229 97 00 11 22',
+        ]);
         $reservation = Reservation::query()->create([
             'property_id' => $this->property->id,
+            'guest_id' => $guest->id,
             'reservation_ref' => 'DEFERRED-PAYMENT',
             'status' => 'confirmed',
             'check_in' => today(),
@@ -538,7 +544,15 @@ class ReservationCsvImportTest extends TestCase
         $this->actingAs($this->concierge)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee(__('messages.concierge.payment_collection_due', ['date' => today()->addDay()->translatedFormat('d M')]));
+            ->assertSee(__('messages.concierge.payments'))
+            ->assertSee(__('messages.concierge.collect_payment'))
+            ->assertSee(__('messages.concierge.send_payment_reminder'));
+
+        $this->actingAs($this->concierge)
+            ->get(route('admin.reservations.collect-payment', $reservation))
+            ->assertOk()
+            ->assertSee(__('messages.concierge.collect_payment_title'))
+            ->assertSee('100 000 XOF');
 
         $this->actingAs($this->concierge)
             ->post(route('admin.reservations.collect-deferred-payment', $reservation), [

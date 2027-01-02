@@ -50,6 +50,7 @@
         <button type="button" class="is-active" data-concierge-tab="arrivals">{{ __('messages.concierge.arrivals') }} <span>{{ $todayArrivals->count() }}</span></button>
         <button type="button" data-concierge-tab="departures">{{ __('messages.concierge.departures') }} <span>{{ $todayDepartures->count() }}</span></button>
         <button type="button" data-concierge-tab="tomorrow">{{ __('messages.imports.tomorrow') }} <span>{{ $tomorrowArrivals->count() }}</span></button>
+        <button type="button" data-concierge-tab="payments">{{ __('messages.concierge.payments') }} <span>{{ $deferredPaymentReservations->count() }}</span></button>
     </div>
 
     @if ($todayArrivals->isNotEmpty())
@@ -69,22 +70,24 @@
         </form>
     @endif
 
-    @foreach (['arrivals' => $todayArrivals, 'departures' => $todayDepartures, 'tomorrow' => $tomorrowArrivals] as $tab => $reservations)
+    @foreach (['arrivals' => $todayArrivals, 'departures' => $todayDepartures, 'tomorrow' => $tomorrowArrivals, 'payments' => $deferredPaymentReservations] as $tab => $reservations)
         <section class="concierge-task-panel {{ $tab === 'arrivals' ? 'is-active' : '' }}" data-concierge-panel="{{ $tab }}">
             @forelse ($reservations as $reservation)
                 @php($isCheckout = $tab === 'departures')
+                @php($isPayment = $tab === 'payments')
+                @php($summary = $isPayment ? \App\Support\ReservationSummary::make($reservation) : null)
                 @php($thread = $messageThreads->get($reservation->user_id . ':' . $reservation->property?->establishment_id))
                 <article class="concierge-task-card">
                     <div class="concierge-task-heading">
                         <div>
-                            <span class="concierge-task-time">{{ ($isCheckout ? $reservation->check_out : $reservation->check_in)->translatedFormat('d M') }}</span>
+                            <span class="concierge-task-time">{{ ($isPayment ? $reservation->payment_due_at : ($isCheckout ? $reservation->check_out : $reservation->check_in))->translatedFormat('d M') }}</span>
                             <h2>{{ $reservation->guest?->full_name ?: ($reservation->email ?: __('messages.imports.anonymous_guest')) }}</h2>
                             <p>{{ $reservation->property?->name }} · {{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</p>
                         </div>
                         <x-badge variant="{{ in_array($reservation->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge>
                     </div>
                     <div class="concierge-task-meta">
-                        <span>{{ \App\Support\DisplayCurrency::reservation($reservation, 'local') }}</span>
+                        <span>{{ \App\Support\ReservationSummary::money($summary['due'] ?? $reservation->total_amount, $reservation->currency) }}</span>
                         <span>{{ $reservation->reservation_ref }}</span>
                     </div>
                     <div class="concierge-task-actions">
@@ -102,7 +105,15 @@
                             <input type="hidden" name="reservation_ids[]" value="{{ $reservation->id }}">
                             <button type="submit" class="btn btn-ghost">{{ __('messages.cleaning.quick_schedule_one') }}</button>
                         </form>
-                        <a class="btn btn-primary concierge-primary-action" href="{{ route('admin.reservations.handover', [$reservation, $isCheckout ? 'check-out' : 'check-in']) }}">{{ $isCheckout ? __('messages.concierge.start_checkout') : __('messages.concierge.start_checkin') }}</a>
+                        @if ($isPayment)
+                            @php($paymentReminder = __('messages.concierge.payment_reminder', ['name' => $reservation->guest?->full_name ?: $reservation->email, 'amount' => \App\Support\ReservationSummary::money($summary['due'] ?? 0, $reservation->currency), 'brand' => \App\Support\PlatformBrand::name()]))
+                            @if ($reservation->guest?->phone)
+                                <a class="btn btn-ghost whatsapp-action" href="https://wa.me/{{ preg_replace('/\D+/', '', $reservation->guest->phone) }}?text={{ urlencode($paymentReminder) }}" target="_blank" rel="noopener"><x-social-icon network="whatsapp" />{{ __('messages.concierge.send_payment_reminder') }}</a>
+                            @endif
+                            <a class="btn btn-primary concierge-primary-action" href="{{ route('admin.reservations.collect-payment', $reservation) }}">{{ __('messages.concierge.collect_payment') }}</a>
+                        @else
+                            <a class="btn btn-primary concierge-primary-action" href="{{ route('admin.reservations.handover', [$reservation, $isCheckout ? 'check-out' : 'check-in']) }}">{{ $isCheckout ? __('messages.concierge.start_checkout') : __('messages.concierge.start_checkin') }}</a>
+                        @endif
                     </div>
                 </article>
             @empty

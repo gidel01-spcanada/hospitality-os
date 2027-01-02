@@ -143,6 +143,7 @@ class AdminController extends Controller
                 'messageThreads',
                 'todayCleaningVisits',
                 'attentionItems',
+                'deferredPaymentReservations',
             ));
         }
 

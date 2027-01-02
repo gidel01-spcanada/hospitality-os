@@ -312,6 +312,18 @@ class AdminReservationController extends Controller
         return view('admin.reservations.handover', compact('reservation', 'stage'));
     }
 
+    public function collectPayment(Reservation $reservation): View
+    {
+        $this->ownedReservation($reservation);
+        abort_unless($reservation->payment_due_at, 404);
+        $reservation->load(['property.establishment', 'guest', 'paymentAttempts', 'priceLines']);
+
+        return view('admin.concierge.collect-payment', [
+            'reservation' => $reservation,
+            'summary' => \App\Support\ReservationSummary::make($reservation),
+        ]);
+    }
+
     public function handoverDocument(
         Reservation $reservation,
         \App\Models\ReservationHandoverDocument $handoverDocument,
