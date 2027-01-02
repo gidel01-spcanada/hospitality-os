@@ -387,6 +387,63 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee('/manifest.webmanifest', false);
     }
 
+    public function test_concierge_dashboard_prioritizes_guest_names_and_exposes_upcoming_arrivals(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = \App\Models\Property::query()->firstOrFail();
+        $guest = User::factory()->create([
+            'name' => 'Amina Future Guest',
+            'role' => 'customer',
+            'tenant_id' => null,
+        ]);
+        $upcoming = \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'user_id' => $guest->id,
+            'reservation_ref' => 'UPCOMING-CONCIERGE-GUEST',
+            'status' => 'confirmed',
+            'check_in' => now()->addDays(5),
+            'check_out' => now()->addDays(7),
+            'adults' => 2,
+            'currency' => 'XOF',
+            'email' => $guest->email,
+            'total_amount' => 50000,
+        ]);
+        $overdue = \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'user_id' => $guest->id,
+            'reservation_ref' => 'OVERDUE-CONCIERGE-REF',
+            'status' => 'confirmed',
+            'check_in' => now()->subDay(),
+            'check_out' => now()->addDay(),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => $guest->email,
+            'total_amount' => 50000,
+        ]);
+        \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'OUTSIDE-UPCOMING-WINDOW',
+            'status' => 'confirmed',
+            'check_in' => now()->addDays(20),
+            'check_out' => now()->addDays(22),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'later@example.test',
+            'total_amount' => 50000,
+        ]);
+
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('concierge-upcoming-arrivals', false)
+            ->assertSee(__('messages.concierge.upcoming_arrivals'))
+            ->assertSee($guest->name)
+            ->assertSee($upcoming->reservation_ref)
+            ->assertDontSee($overdue->reservation_ref)
+            ->assertDontSee('OUTSIDE-UPCOMING-WINDOW');
+    }
+
     public function test_concierge_can_save_shift_handoff_note(): void
     {
         $this->seed(DatabaseSeeder::class);

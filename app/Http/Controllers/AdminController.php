@@ -63,7 +63,16 @@ class AdminController extends Controller
                 ->filter(fn (Reservation $reservation) => $reservation->check_out->isSameDay($today) && $reservation->arrived_at && ! $reservation->departed_at);
             $inHouse = $operationalReservations
                 ->filter(fn (Reservation $reservation) => $reservation->arrived_at && ! $reservation->departed_at);
-            $upcomingArrivals = $todayArrivals->merge($tomorrowArrivals)->take(8)->values();
+            $upcomingArrivals = Reservation::query()
+                ->with(['property.establishment', 'guest', 'user'])
+                ->when($tenantId, fn ($query) => $query->whereHas('property.establishment', fn ($q) => $q->where('tenant_id', $tenantId)))
+                ->whereNotIn('status', ['cancelled', 'no_show'])
+                ->whereNull('arrived_at')
+                ->whereDate('check_in', '>=', $today->toDateString())
+                ->whereDate('check_in', '<=', $today->addDays(14)->toDateString())
+                ->orderBy('check_in')
+                ->take(8)
+                ->get();
             $messageThreads = MessageThread::query()
                 ->whereIn('customer_id', $operationalReservations->pluck('user_id')->filter()->unique())
                 ->whereIn('establishment_id', $operationalReservations->pluck('property.establishment_id')->filter()->unique())
@@ -92,7 +101,7 @@ class AdminController extends Controller
                         'priority' => 1,
                         'type' => 'checkin',
                         'title' => __('messages.concierge.attention_checkin_overdue'),
-                        'detail' => $reservation->property?->name . ' · ' . $reservation->reservation_ref,
+                        'detail' => $reservation->property?->name . ' · ' . ($reservation->guest?->full_name ?: $reservation->user?->name ?: $reservation->email ?: $reservation->reservation_ref),
                         'url' => route('admin.reservations.handover', [$reservation, 'check-in']),
                     ]);
                 }
@@ -101,7 +110,7 @@ class AdminController extends Controller
                         'priority' => 1,
                         'type' => 'checkout',
                         'title' => __('messages.concierge.attention_checkout_overdue'),
-                        'detail' => $reservation->property?->name . ' · ' . $reservation->reservation_ref,
+                        'detail' => $reservation->property?->name . ' · ' . ($reservation->guest?->full_name ?: $reservation->user?->name ?: $reservation->email ?: $reservation->reservation_ref),
                         'url' => route('admin.reservations.handover', [$reservation, 'check-out']),
                     ]);
                 }

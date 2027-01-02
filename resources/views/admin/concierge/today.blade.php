@@ -31,6 +31,29 @@
         </button>
     </div>
 
+    @if ($upcomingArrivals->isNotEmpty())
+        <section class="concierge-upcoming-arrivals" aria-labelledby="concierge-upcoming-arrivals-title">
+            <div class="concierge-upcoming-heading">
+                <div>
+                    <strong id="concierge-upcoming-arrivals-title">{{ __('messages.concierge.upcoming_arrivals') }}</strong>
+                    <span>{{ __('messages.concierge.prepare_upcoming_arrivals') }}</span>
+                </div>
+                <a href="{{ route('admin.arrivals.index') }}">{{ __('messages.concierge.view_all') }}</a>
+            </div>
+            <div class="concierge-upcoming-list">
+                @foreach ($upcomingArrivals as $reservation)
+                    @php($guestName = $reservation->guest?->full_name ?: $reservation->user?->name ?: $reservation->email ?: __('messages.imports.anonymous_guest'))
+                    <a class="concierge-upcoming-card" href="{{ route('admin.reservations.show', $reservation) }}">
+                        <time datetime="{{ $reservation->check_in->toDateString() }}">{{ $reservation->check_in->translatedFormat('d M') }}</time>
+                        <h2>{{ $guestName }}</h2>
+                        <span>{{ $reservation->property?->name }}</span>
+                        <small>{{ $reservation->reservation_ref }}</small>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($attentionItems->isNotEmpty())
         <section class="concierge-attention" aria-labelledby="concierge-attention-title">
             <div class="concierge-attention-heading">
@@ -123,7 +146,7 @@
                     <div class="concierge-task-heading">
                         <div>
                             <span class="concierge-task-time">{{ ($isPayment ? $reservation->payment_due_at : ($isCheckout ? $reservation->check_out : $reservation->check_in))->translatedFormat('d M') }}</span>
-                            <h2>{{ $reservation->guest?->full_name ?: ($reservation->email ?: __('messages.imports.anonymous_guest')) }}</h2>
+                            <h2>{{ $reservation->guest?->full_name ?: $reservation->user?->name ?: $reservation->email ?: __('messages.imports.anonymous_guest') }}</h2>
                             <p>{{ $reservation->property?->name }} · {{ __('messages.admin.travelers_summary', ['adults' => $reservation->adults, 'children' => $reservation->children, 'infants' => $reservation->infants]) }}</p>
                         </div>
                         <x-badge variant="{{ in_array($reservation->status, ['confirmed', 'checked_in'], true) ? 'success' : 'warning' }}" size="sm">{{ __('messages.admin.status_' . $reservation->status) }}</x-badge>

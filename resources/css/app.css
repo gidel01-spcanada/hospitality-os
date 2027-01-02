@@ -982,6 +982,97 @@ button, input, select {
     gap: 0.8rem;
 }
 
+.concierge-upcoming-arrivals {
+    margin: 0.75rem 0 1rem;
+}
+
+.concierge-upcoming-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.65rem;
+}
+
+.concierge-upcoming-heading strong,
+.concierge-upcoming-heading span {
+    display: block;
+}
+
+.concierge-upcoming-heading strong {
+    font-size: 1rem;
+}
+
+.concierge-upcoming-heading span,
+.concierge-upcoming-card span,
+.concierge-upcoming-card small {
+    color: var(--afrik-muted);
+}
+
+.concierge-upcoming-heading span {
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+}
+
+.concierge-upcoming-heading a {
+    flex: 0 0 auto;
+    color: var(--afrik-emerald);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.concierge-upcoming-list {
+    display: grid;
+    grid-auto-columns: minmax(180px, 72vw);
+    grid-auto-flow: column;
+    gap: 0.7rem;
+    overflow-x: auto;
+    padding: 0.1rem 0 0.6rem;
+    scroll-snap-type: x proximity;
+}
+
+.concierge-upcoming-card {
+    display: block;
+    min-height: 116px;
+    padding: 0.85rem;
+    border: 1px solid rgba(15, 91, 76, 0.18);
+    border-radius: 14px;
+    background: white;
+    color: var(--afrik-text);
+    box-shadow: 0 6px 18px rgba(20, 29, 32, 0.07);
+    scroll-snap-align: start;
+    text-decoration: none;
+}
+
+.concierge-upcoming-card time {
+    color: var(--afrik-emerald);
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.concierge-upcoming-card h2 {
+    margin: 0.3rem 0 0.15rem;
+    font-size: 1rem;
+}
+
+.concierge-upcoming-card span,
+.concierge-upcoming-card small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.concierge-upcoming-card span {
+    font-size: 0.82rem;
+}
+
+.concierge-upcoming-card small {
+    margin-top: 0.25rem;
+    font-size: 0.7rem;
+}
+
 .concierge-task-card {
     padding: 1rem;
     border: 1px solid rgba(15, 91, 76, 0.15);
