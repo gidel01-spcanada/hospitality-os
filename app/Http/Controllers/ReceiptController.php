@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReceiptController extends Controller
@@ -25,7 +26,6 @@ class ReceiptController extends Controller
             'provider_reference' => ['nullable', 'string', 'max:120'],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
-
         $attempt = $reservation->paymentAttempts()->whereIn('provider', ['interac', 'wise', 'revolut'])
             ->where('status', '!=', 'rejected')->latest('id')->first();
         if ($attempt) {
@@ -69,6 +69,10 @@ class ReceiptController extends Controller
             'provider_reference' => ['nullable', 'string', 'max:120'],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
+        $due = \App\Support\ReservationSummary::make($reservation)['due'];
+        if ($due === null || (float) $validated['amount'] > (float) $due) {
+            throw ValidationException::withMessages(['amount' => __('messages.concierge.collection_exceeds_due')]);
+        }
 
         $attempt = $reservation->paymentAttempts()->create([
             'provider' => 'offline',

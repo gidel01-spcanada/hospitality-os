@@ -541,6 +541,7 @@ return [
         'concierge.deferred_payment' => 'Paiement à collecter',
         'concierge.collect_payment' => 'Enregistrer le paiement collecté',
         'concierge.payment_collected' => 'Paiement enregistré. Le solde de la réservation a été mis à jour.',
+        'concierge.collection_exceeds_due' => 'Le montant collecté ne peut pas dépasser le solde restant.',
         'concierge.payments' => 'Paiements',
         'concierge.collect_payment_title' => 'Collecter le paiement restant',
         'concierge.send_payment_reminder' => 'Envoyer un rappel',

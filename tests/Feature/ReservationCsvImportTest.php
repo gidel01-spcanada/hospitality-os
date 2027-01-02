@@ -567,6 +567,14 @@ class ReservationCsvImportTest extends TestCase
             'status' => 'paid',
         ]);
         $this->assertNull($reservation->fresh()->payment_due_at);
+
+        $reservation->update(['payment_due_at' => today()->toDateString()]);
+        $this->actingAs($this->concierge)
+            ->post(route('admin.reservations.collect-deferred-payment', $reservation), [
+                'amount' => 50000,
+                'payment_proof' => UploadedFile::fake()->image('overpayment.jpg'),
+            ])
+            ->assertSessionHasErrors('amount');
     }
 
     public function test_concierge_can_edit_welcome_guide_and_track_reservation_checklist(): void

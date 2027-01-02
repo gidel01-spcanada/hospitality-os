@@ -540,6 +540,7 @@ return [
         'concierge.deferred_payment' => 'Payment to collect',
         'concierge.collect_payment' => 'Record payment collected',
         'concierge.payment_collected' => 'Payment recorded. The reservation balance has been updated.',
+        'concierge.collection_exceeds_due' => 'The collected amount cannot exceed the remaining balance.',
         'concierge.payments' => 'Payments',
         'concierge.collect_payment_title' => 'Collect outstanding payment',
         'concierge.send_payment_reminder' => 'Send reminder',

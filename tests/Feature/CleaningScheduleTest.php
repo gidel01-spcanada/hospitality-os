@@ -337,6 +337,44 @@ class CleaningScheduleTest extends TestCase
             ->assertSee(__('messages.cleaning.quick_schedule_one'));
     }
 
+    public function test_host_cannot_quick_schedule_an_unassigned_reservation(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $host = User::factory()->create(['role' => 'host', 'tenant_id' => Property::query()->firstOrFail()->establishment->tenant_id]);
+        $assigned = Property::query()->firstOrFail();
+        $host->establishments()->attach($assigned->establishment_id);
+        $foreignEstablishment = Establishment::query()->create([
+            'tenant_id' => $host->tenant_id,
+            'name' => 'Unassigned quick cleaning establishment',
+            'slug' => 'unassigned-quick-cleaning',
+        ]);
+        $foreign = $foreignEstablishment->properties()->create([
+            'name' => 'Unassigned quick cleaning apartment',
+            'slug' => 'unassigned-quick-cleaning-apartment',
+            'status' => 'published',
+            'is_active' => true,
+            'currency' => 'XOF',
+        ]);
+        $foreignReservation = Reservation::query()->create([
+            'property_id' => $foreign->id,
+            'reservation_ref' => 'QUICK-CLEAN-FOREIGN',
+            'status' => 'confirmed',
+            'check_in' => today(),
+            'check_out' => today()->addDay(),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'quick-clean-foreign@example.test',
+            'total_amount' => 100000,
+        ]);
+
+        $this->actingAs($host)
+            ->post(route('admin.cleaning.quick-schedule'), [
+                'reservation_ids' => [$foreignReservation->id],
+                'timing' => 'after_checkout',
+            ])
+            ->assertForbidden();
+    }
+
     public function test_mobile_handover_can_schedule_cleaning_during_checkout(): void
     {
         $this->seed(DatabaseSeeder::class);
