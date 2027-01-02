@@ -115,6 +115,8 @@ Route::middleware('locale')->get('/', function (\Illuminate\Http\Request $reques
 })->name('home');
 
 Route::get('/language/{locale}', [AuthController::class, 'switchLanguage'])->name('language.switch');
+Route::get('/manifest.webmanifest', fn () => response(file_get_contents(public_path('manifest.webmanifest')), 200, ['Content-Type' => 'application/manifest+json']));
+Route::get('/service-worker.js', fn () => response(file_get_contents(public_path('service-worker.js')), 200, ['Content-Type' => 'application/javascript', 'Service-Worker-Allowed' => '/']));
 Route::middleware('signed')->group(function () {
     Route::get('/review/{reservation}', [ReviewController::class, 'create'])->name('reviews.submit');
     Route::post('/review/{reservation}', [ReviewController::class, 'store']);

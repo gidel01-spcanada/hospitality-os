@@ -16,6 +16,20 @@
         </form>
     @endif
 
+    <div class="concierge-alert-optin" data-operations-alert-optin>
+        <div>
+            <strong>{{ __('messages.concierge.alerts_title') }}</strong>
+            <span>{{ __('messages.concierge.alerts_description') }}</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" data-operations-notification-button
+            data-enable-label="{{ __('messages.concierge.enable_alerts') }}"
+            data-enabled-label="{{ __('messages.concierge.alerts_enabled') }}"
+            data-denied-label="{{ __('messages.concierge.alerts_denied') }}"
+            data-unavailable-label="{{ __('messages.concierge.alerts_unavailable') }}">
+            {{ __('messages.concierge.enable_alerts') }}
+        </button>
+    </div>
+
     @if ($attentionItems->isNotEmpty())
         <section class="concierge-attention" aria-labelledby="concierge-attention-title">
             <div class="concierge-attention-heading">

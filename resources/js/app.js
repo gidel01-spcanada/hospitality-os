@@ -3,6 +3,30 @@ import './bootstrap';
 const analyticsConfig = window.__ANALYTICS_CONFIG__ || null;
 let analyticsReady = false;
 
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+	navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+}
+
+const operationsNotificationButtons = document.querySelectorAll('[data-operations-notification-button]');
+operationsNotificationButtons.forEach((button) => {
+	const setLabel = () => {
+		if (!('Notification' in window)) button.textContent = button.dataset.unavailableLabel;
+		else if (Notification.permission === 'granted') button.textContent = button.dataset.enabledLabel;
+		else if (Notification.permission === 'denied') button.textContent = button.dataset.deniedLabel;
+		else button.textContent = button.dataset.enableLabel;
+		button.hidden = Notification.permission === 'granted' && !button.closest('[data-operations-alert-optin]');
+	};
+	setLabel();
+	button.addEventListener('click', async () => {
+		if (!('Notification' in window)) return setLabel();
+		const permission = await Notification.requestPermission();
+		setLabel();
+		if (permission === 'granted') {
+			new Notification(button.dataset.enabledLabel, { body: document.querySelector('meta[name="operations-alert-summary"]')?.content || '' });
+		}
+	});
+});
+
 document.querySelectorAll('[data-password-reveal]').forEach((button) => {
 	button.addEventListener('click', () => {
 		const input = document.getElementById(button.dataset.passwordReveal);

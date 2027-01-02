@@ -1047,6 +1047,38 @@ button, input, select {
     background: #edf7f3;
 }
 
+.concierge-alert-optin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+    padding: 0.8rem 1rem;
+    border: 1px solid rgba(15, 91, 76, 0.16);
+    border-radius: 14px;
+    background: #edf7f3;
+}
+
+.concierge-alert-optin span {
+    display: block;
+    color: var(--afrik-muted);
+    font-size: 0.8rem;
+}
+
+.concierge-alert-enable {
+    position: fixed;
+    right: 1rem;
+    bottom: 6rem;
+    z-index: 90;
+    min-height: 44px;
+    border: 1px solid var(--afrik-line);
+    border-radius: 999px;
+    padding: 0.55rem 0.8rem;
+    background: white;
+    color: var(--afrik-emerald);
+    box-shadow: 0 8px 22px rgba(20, 29, 32, 0.12);
+}
+
 .concierge-cleaning-share span {
     display: block;
     color: var(--afrik-muted);

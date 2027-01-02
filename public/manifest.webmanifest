@@ -1,0 +1,15 @@
+{
+  "name": "Afrik Appart Operations",
+  "short_name": "Operations",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#0f5b4c",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

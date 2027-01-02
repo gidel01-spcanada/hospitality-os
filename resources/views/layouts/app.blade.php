@@ -38,6 +38,11 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @if ($isPortalStaff && auth()->user()->isConciergeMode() && request()->routeIs('admin.dashboard'))
+            <meta name="operations-alert-summary" content="{{ request()->attributes->get('concierge_attention_count', 0) }} {{ __('messages.concierge.attention_title') }}">
+        @endif
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#0f5b4c">
         <link rel="icon" href="{{ $brand['site_favicon_url'] ?: asset('favicon.ico') }}">
         <title>@yield('title', config('app.name', $brand['site_name'] ?? __('messages.brand.default_name')))</title>
         <meta name="description" content="{{ $seoDescription }}">
@@ -281,6 +286,15 @@
             @include('partials.analytics-consent')
         @endunless
         @include('partials.confirm-dialog')
+        @if ($isPortalStaff)
+            <button type="button" class="concierge-alert-enable" data-operations-notification-button hidden
+                data-enable-label="{{ __('messages.concierge.enable_alerts') }}"
+                data-enabled-label="{{ __('messages.concierge.alerts_enabled') }}"
+                data-denied-label="{{ __('messages.concierge.alerts_denied') }}"
+                data-unavailable-label="{{ __('messages.concierge.alerts_unavailable') }}">
+                {{ __('messages.concierge.enable_alerts') }}
+            </button>
+        @endif
         @stack('scripts')
             @if ($isPortalStaff && auth()->user()->isConciergeMode())
                 <nav class="concierge-bottom-nav" aria-label="{{ __('messages.concierge.mobile_navigation') }}">
