@@ -416,6 +416,21 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertSee('/manifest.webmanifest', false);
     }
 
+    public function test_checkin_status_has_an_explicit_label_distinct_from_reservation_confirmation(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+
+        app()->setLocale('fr');
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Arrivée enregistrée');
+
+        $this->assertSame('Réservation confirmée', __('messages.admin.status_confirmed'));
+        $this->assertSame('Check-in confirmé', __('messages.admin.status_checked_in'));
+    }
+
     public function test_concierge_dashboard_prioritizes_guest_names_and_exposes_upcoming_arrivals(): void
     {
         $this->seed(DatabaseSeeder::class);
