@@ -221,6 +221,10 @@ class ReservationImporter
 
     private function nextStatus(string $current, string $imported): string
     {
+        if ($imported === 'unconfirmed') {
+            return $current;
+        }
+
         return $imported === 'confirmed' && in_array($current, ['completed', 'checked_in'], true) ? $current : $imported;
     }
 

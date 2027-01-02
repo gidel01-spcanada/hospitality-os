@@ -19,7 +19,7 @@ class CompletePastReservations implements ShouldQueue
         $cutoff = now()->subHours(max(0, (int) config('platform.checkout_completion_grace_hours', 6)));
 
         Reservation::query()
-            ->whereIn('status', ['confirmed', 'checked_in'])
+            ->whereIn('status', ['unconfirmed', 'confirmed', 'checked_in'])
             ->whereDate('check_out', '<', $cutoff->toDateString())
             ->with('property')
             ->chunkById(100, function ($reservations) use ($emailService): void {

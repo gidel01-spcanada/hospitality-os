@@ -53,6 +53,7 @@ class ReservationCsvImportTest extends TestCase
         $second = Reservation::query()->where('external_ref', '1000000002')->firstOrFail();
         $this->assertNotSame($first->guest_id, $second->guest_id);
         $this->assertNull($first->email);
+        $this->assertSame('unconfirmed', $first->status);
 
         $this->put(route('admin.reservations.update', $first), ['email' => 'later@example.test', 'phone' => '+1 555 0100'])
             ->assertRedirect();
@@ -71,6 +72,60 @@ class ReservationCsvImportTest extends TestCase
         $this->assertSame('cancelled_after_arrival', $first->needs_review_reason);
     }
 
+    public function test_ok_reimport_preserves_local_reservation_status(): void
+    {
+        $row = $this->row('OK-STATUS-PRESERVED', 'Status Guest', 'ok', '87.38 EUR');
+        $this->import([$row]);
+        $reservation = Reservation::query()->where('external_ref', 'OK-STATUS-PRESERVED')->firstOrFail();
+        $reservation->update(['status' => 'confirmed']);
+
+        $this->import([$row]);
+
+        $this->assertSame('confirmed', $reservation->fresh()->status);
+        $this->assertSame(1, ReservationImport::query()->latest('id')->first()->summary['unchanged']);
+    }
+
+    public function test_migration_reclassifies_only_confirmed_ok_imports(): void
+    {
+        $ok = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'MIGRATION-OK',
+            'source' => 'booking',
+            'external_ref' => 'migration-ok',
+            'external_status' => 'OK',
+            'status' => 'confirmed',
+            'check_in' => today()->addDay(),
+            'check_out' => today()->addDays(3),
+        ]);
+        $completed = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'MIGRATION-COMPLETED',
+            'source' => 'booking',
+            'external_ref' => 'migration-completed',
+            'external_status' => 'OK',
+            'status' => 'completed',
+            'check_in' => today()->subDays(3),
+            'check_out' => today()->subDay(),
+        ]);
+        $confirmedExternal = Reservation::query()->create([
+            'property_id' => $this->property->id,
+            'reservation_ref' => 'MIGRATION-CONFIRMED',
+            'source' => 'booking',
+            'external_ref' => 'migration-confirmed',
+            'external_status' => 'Confirmed',
+            'status' => 'confirmed',
+            'check_in' => today()->addDay(),
+            'check_out' => today()->addDays(3),
+        ]);
+
+        $migration = require database_path('migrations/2027_01_02_000001_reclassify_ok_reservation_imports.php');
+        $migration->up();
+
+        $this->assertSame('unconfirmed', $ok->fresh()->status);
+        $this->assertSame('completed', $completed->fresh()->status);
+        $this->assertSame('confirmed', $confirmedExternal->fresh()->status);
+    }
+
     public function test_imported_reservations_are_locked_and_do_not_block_availability(): void
     {
         $this->import([$this->row('1000000001', 'Test Guest One', 'ok', '87.38 EUR')]);
@@ -79,7 +134,7 @@ class ReservationCsvImportTest extends TestCase
         $this->patch(route('admin.reservations.update-status', $reservation), ['status' => 'cancelled'])->assertForbidden();
         $this->actingAs(User::query()->where('email', 'admin@afrikappart.test')->firstOrFail())
             ->delete(route('admin.reservations.destroy', $reservation))->assertForbidden();
-        $this->assertSame('confirmed', $reservation->fresh()->status);
+        $this->assertSame('unconfirmed', $reservation->fresh()->status);
 
         $this->assertTrue(app(AvailabilityService::class)->isAvailable(
             $this->property,
@@ -769,7 +824,7 @@ class ReservationCsvImportTest extends TestCase
 
         $this->assertSame('6509342909', $parsed[0]['external_ref']);
         $this->assertSame('Appartement 1 chambre #402', $parsed[0]['listing']);
-        $this->assertSame('confirmed', $parsed[0]['status']);
+        $this->assertSame('unconfirmed', $parsed[0]['status']);
         $this->assertNull($parsed[0]['error']);
     }
 

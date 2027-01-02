@@ -355,6 +355,35 @@ class AuthAndAdminFlowTest extends TestCase
             ->assertOk();
     }
 
+    public function test_on_premise_admin_without_tenant_sees_reservations(): void
+    {
+        config(['platform.mode' => 'on_premise']);
+        $this->seed(DatabaseSeeder::class);
+        $property = \App\Models\Property::query()->firstOrFail();
+        $reservation = \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'ADMIN-WITHOUT-TENANT',
+            'status' => 'confirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(3),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'admin-visible@example.test',
+            'total_amount' => 50000,
+        ]);
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_admin' => true,
+            'is_platform_admin' => false,
+            'tenant_id' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.reservations.index'))
+            ->assertOk()
+            ->assertSee($reservation->reservation_ref);
+    }
+
     public function test_concierge_dashboard_shows_unconfirmed_arrival_status(): void
     {
         $this->seed(DatabaseSeeder::class);
