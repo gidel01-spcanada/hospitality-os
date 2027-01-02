@@ -160,6 +160,7 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
 
     Route::middleware('reservation-staff')->group(function () {
         Route::get('/admin', [AdminController::class, 'index'])->name('admin.dashboard');
+        Route::get('/admin/operations-feed', [\App\Http\Controllers\StaffOperationsEventController::class, 'index'])->middleware('throttle:60,1')->name('admin.operations-feed');
         Route::post('/admin/concierge-mode', [AdminController::class, 'toggleConciergeMode'])->name('admin.concierge-mode.toggle');
         Route::post('/admin/shift-handoff', [AdminController::class, 'storeShiftHandoff'])->name('admin.shift-handoff.store');
         Route::get('/admin/reservations', [AdminReservationController::class, 'index'])->name('admin.reservations.index');

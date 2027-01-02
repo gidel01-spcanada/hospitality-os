@@ -7,6 +7,66 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
 	navigator.serviceWorker.register('/service-worker.js').catch(() => {});
 }
 
+const operationsFeedUrl = document.querySelector('meta[name="staff-operations-feed-url"]')?.content;
+const operationsFeedCursor = document.querySelector('meta[name="staff-operations-feed-cursor"]');
+if (operationsFeedUrl && operationsFeedCursor?.content) {
+	let cursor = operationsFeedCursor.content;
+	const seen = new Set();
+	const showOperationsEvent = (event) => {
+		const key = String(event.id || `${event.type}:${event.occurred_at}`);
+		if (seen.has(key)) return;
+		seen.add(key);
+		const toast = document.createElement('a');
+		toast.className = `staff-event-toast is-${event.type}`;
+		toast.href = event.url || operationsFeedUrl;
+		const title = document.createElement('strong');
+		const message = document.createElement('span');
+		const close = document.createElement('button');
+		title.textContent = event.title || '';
+		message.textContent = event.message || '';
+		close.type = 'button';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '×';
+		close.addEventListener('click', (click) => {
+			click.preventDefault();
+			click.stopPropagation();
+			toast.remove();
+		});
+		toast.append(title, message, close);
+		(document.querySelector('[data-staff-event-toasts]') || (() => {
+			const container = document.createElement('div');
+			container.className = 'staff-event-toasts';
+			container.dataset.staffEventToasts = '';
+			document.body.append(container);
+			return container;
+		})()).append(toast);
+		window.setTimeout(() => toast.remove(), 12000);
+		if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+			const notification = new Notification(event.title || document.title, {
+				body: event.message || '',
+				tag: key,
+			});
+			notification.onclick = () => {
+				window.focus();
+				window.location.href = event.url;
+			};
+		}
+	};
+	const pollOperationsFeed = async () => {
+		try {
+			const response = await fetch(`${operationsFeedUrl}?since=${encodeURIComponent(cursor)}`, {
+				headers: { Accept: 'application/json' },
+				cache: 'no-store',
+			});
+			if (!response.ok) return;
+			const result = await response.json();
+			(result.events || []).forEach(showOperationsEvent);
+			cursor = result.server_time || cursor;
+		} catch {}
+	};
+	window.setInterval(pollOperationsFeed, 20000);
+}
+
 const operationsNotificationButtons = document.querySelectorAll('[data-operations-notification-button]');
 operationsNotificationButtons.forEach((button) => {
 	const setPushButtonState = async () => {

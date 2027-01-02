@@ -505,6 +505,106 @@ class AuthAndAdminFlowTest extends TestCase
         $this->assertNotNull($checkout->fresh()->departed_at);
     }
 
+    public function test_open_staff_sessions_receive_tenant_scoped_reservation_events(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $since = now()->subMinute()->toIso8601String();
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = \App\Models\Property::query()->firstOrFail();
+        $reservation = \App\Models\Reservation::query()->create([
+            'property_id' => $property->id,
+            'reservation_ref' => 'LIVE-STAFF-EVENT',
+            'status' => 'confirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(3),
+            'adults' => 2,
+            'currency' => 'XOF',
+            'email' => 'live-event-guest@example.test',
+            'total_amount' => 100000,
+        ]);
+        \App\Models\ReservationGuest::query()->create(['full_name' => 'Live Event Guest', 'email' => $reservation->email]);
+
+        $foreignTenant = \App\Models\Tenant::query()->create([
+            'name' => 'Foreign alerts',
+            'slug' => 'foreign-alerts',
+            'status' => 'active',
+        ]);
+        $foreignEstablishment = \App\Models\Establishment::query()->create([
+            'tenant_id' => $foreignTenant->id,
+            'name' => 'Foreign hotel',
+            'slug' => 'foreign-hotel-alerts',
+            'is_active' => true,
+            'is_published' => true,
+        ]);
+        $foreignProperty = \App\Models\Property::query()->create([
+            'establishment_id' => $foreignEstablishment->id,
+            'name' => 'Foreign apartment',
+            'slug' => 'foreign-apartment-alerts',
+            'property_type' => 'apartment',
+            'status' => 'published',
+            'is_published' => true,
+            'is_active' => true,
+            'currency' => 'XOF',
+            'nightly_rate_xof' => 10000,
+            'minimum_stay' => 1,
+            'max_guests' => 2,
+            'bedrooms' => 1,
+            'bathrooms' => 1,
+            'beds' => 1,
+        ]);
+        $foreign = \App\Models\Reservation::query()->create([
+            'property_id' => $foreignProperty->id,
+            'reservation_ref' => 'FOREIGN-LIVE-EVENT',
+            'status' => 'confirmed',
+            'check_in' => now()->addDay(),
+            'check_out' => now()->addDays(2),
+            'adults' => 1,
+            'currency' => 'XOF',
+            'email' => 'foreign-live@example.test',
+            'total_amount' => 10000,
+        ]);
+        \App\Models\ReservationIncident::query()->create([
+            'reservation_id' => $reservation->id,
+            'reported_by' => $concierge->id,
+            'category' => 'damage',
+            'severity' => 'medium',
+            'description' => 'Broken lamp in the living room.',
+            'status' => 'open',
+        ]);
+        $messagingGuest = User::factory()->create(['role' => 'customer', 'name' => 'Live Messaging Guest']);
+        $thread = \App\Models\MessageThread::query()->create([
+            'customer_id' => $messagingGuest->id,
+            'establishment_id' => $property->establishment_id,
+        ]);
+        $thread->messages()->create([
+            'sender_id' => $messagingGuest->id,
+            'reservation_id' => $reservation->id,
+            'body' => 'What time is check-in?',
+        ]);
+
+        foreach (['admin@afrikappart.test', 'host@afrikappart.test'] as $staffEmail) {
+            $this->actingAs(User::query()->where('email', $staffEmail)->firstOrFail())
+                ->get(route('admin.dashboard'))
+                ->assertOk()
+                ->assertSee('staff-operations-feed-url', false);
+        }
+        $this->actingAs($concierge)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('staff-operations-feed-url', false);
+        $this->actingAs($concierge)
+            ->get(route('admin.operations-feed', ['since' => $since]))
+            ->assertOk()
+            ->assertJsonFragment(['type' => 'reservation_created', 'url' => route('admin.reservations.show', $reservation)])
+            ->assertJsonFragment(['type' => 'incident_created'])
+            ->assertJsonFragment(['type' => 'message_received', 'url' => route('admin.messages.show', $thread)])
+            ->assertJsonMissing(['url' => route('admin.reservations.show', $foreign)]);
+
+        $this->actingAs(User::factory()->create(['role' => 'customer']))
+            ->get(route('admin.operations-feed', ['since' => $since]))
+            ->assertForbidden();
+    }
+
     public function test_concierge_can_save_shift_handoff_note(): void
     {
         $this->seed(DatabaseSeeder::class);

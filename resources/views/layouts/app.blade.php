@@ -25,6 +25,9 @@
         && ! auth()->user()->isAdmin()
         && request()->routeIs('dashboard', 'dashboard.reservations.*', 'account.*', 'messages.*', 'admin.*');
     $isPortalStaff = $isPortalPage && request()->routeIs('admin.*');
+    $isStaffOperationsPage = auth()->check()
+        && auth()->user()->canManageReservations()
+        && request()->routeIs('admin.*');
     $analyticsConfig = [
         'ga4MeasurementId' => config('services.analytics.ga4_measurement_id'),
         'gtmContainerId' => config('services.analytics.gtm_container_id'),
@@ -38,6 +41,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @if ($isStaffOperationsPage)
+            <meta name="staff-operations-feed-url" content="{{ route('admin.operations-feed') }}">
+            <meta name="staff-operations-feed-cursor" content="{{ now()->subSeconds(2)->toIso8601String() }}">
+        @endif
         @if ($isPortalStaff && auth()->user()->isConciergeMode() && request()->routeIs('admin.dashboard'))
             <meta name="operations-alert-summary" content="{{ request()->attributes->get('concierge_attention_count', 0) }} {{ __('messages.concierge.attention_title') }}">
         @endif
