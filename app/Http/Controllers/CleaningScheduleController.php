@@ -213,6 +213,17 @@ class CleaningScheduleController extends Controller
         return $this->scheduleRedirect($request)->with('success', __('messages.cleaning.updated'));
     }
 
+    public function quickStatus(Request $request, CleaningVisit $visit): RedirectResponse
+    {
+        $this->authorizeVisit($visit);
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['in_progress', 'completed'])],
+        ]);
+        $visit->update(['status' => $validated['status']] + $this->executionTimestamps($visit, $validated['status']));
+
+        return back()->with('success', __('messages.cleaning.field_status_updated'));
+    }
+
     public function edit(CleaningVisit $visit): View
     {
         $this->authorizeVisit($visit);

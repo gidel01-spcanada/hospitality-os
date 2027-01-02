@@ -195,6 +195,7 @@ Route::middleware(['auth', 'active', 'locale'])->group(function () {
         Route::post('/admin/cleaning/generate', [CleaningScheduleController::class, 'generateFromDepartures'])->name('admin.cleaning.generate');
         Route::get('/admin/cleaning/{visit}/edit', [CleaningScheduleController::class, 'edit'])->name('admin.cleaning.edit');
         Route::put('/admin/cleaning/{visit}', [CleaningScheduleController::class, 'update'])->name('admin.cleaning.update');
+        Route::patch('/admin/cleaning/{visit}/quick-status', [CleaningScheduleController::class, 'quickStatus'])->name('admin.cleaning.quick-status');
         Route::delete('/admin/cleaning/{visit}', [CleaningScheduleController::class, 'destroy'])->name('admin.cleaning.destroy');
         Route::post('/admin/cleaning/share', [CleaningScheduleController::class, 'share'])->name('admin.cleaning.share');
         Route::delete('/admin/cleaning/shares/{share}', [CleaningScheduleController::class, 'revoke'])->name('admin.cleaning.shares.revoke');

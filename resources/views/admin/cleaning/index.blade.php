@@ -65,6 +65,11 @@
                 <td data-label="{{ __('messages.admin.status') }}"><span class="{{ $visit->isOverdue() ? 'cleaning-overdue-badge' : '' }}">{{ $visit->isOverdue() ? __('messages.cleaning.overdue') : __('messages.cleaning.status_'.$visit->status) }}</span></td>
                 <td data-label="{{ __('messages.admin.actions') }}" class="cleaning-visit-actions">
                     <a class="btn btn-ghost btn-small" href="{{ route('admin.cleaning.edit', $visit) }}">{{ __('messages.admin.edit') }}</a>
+                    @if ($visit->status === 'scheduled')
+                        <form method="POST" action="{{ route('admin.cleaning.quick-status', $visit) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="in_progress"><button class="btn btn-primary btn-small" type="submit">{{ __('messages.cleaning.mark_in_progress') }}</button></form>
+                    @elseif ($visit->status === 'in_progress')
+                        <form method="POST" action="{{ route('admin.cleaning.quick-status', $visit) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="completed"><button class="btn btn-primary btn-small" type="submit">{{ __('messages.cleaning.mark_completed') }}</button></form>
+                    @endif
                     <form method="POST" action="{{ route('admin.cleaning.destroy', $visit) }}" data-confirm-message="{{ __('messages.cleaning.delete_confirmation') }}" style="display:inline-flex">@csrf @method('DELETE')<input type="hidden" name="mode" value="{{ $mode }}"><input type="hidden" name="date" value="{{ $reference->toDateString() }}">@if($assignee)<input type="hidden" name="assignee" value="{{ $assignee }}">@endif<button class="btn btn-danger btn-small" type="submit">{{ __('messages.admin.delete') }}</button></form>
                 </td>
             </tr>

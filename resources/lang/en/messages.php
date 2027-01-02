@@ -547,6 +547,7 @@ return [
         'cleaning.text_schedule_heading' => 'Cleaning schedule — :date',
         'cleaning.text_schedule_line' => ':time — :property — :assignee — :duration min:instructions',
         'cleaning.no_visits_for_date' => 'No cleaning visits scheduled.',
+        'cleaning.share' => 'Share',
         'cleaning.quick_instruction_before' => 'Prepare apartment before arrival for :reference.',
         'cleaning.quick_instruction_after' => 'Clean apartment after checkout for :reference.',
         'concierge.required' => 'Required',

@@ -548,6 +548,7 @@ return [
         'cleaning.text_schedule_heading' => 'Planning ménage — :date',
         'cleaning.text_schedule_line' => ':time — :property — :assignee — :duration min:instructions',
         'cleaning.no_visits_for_date' => 'Aucune visite de ménage planifiée.',
+        'cleaning.share' => 'Partager',
         'cleaning.quick_instruction_before' => 'Préparer l’appartement avant l’arrivée pour :reference.',
         'cleaning.quick_instruction_after' => 'Nettoyer l’appartement après le départ pour :reference.',
         'concierge.required' => 'Obligatoire',

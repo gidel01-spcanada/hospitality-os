@@ -403,6 +403,37 @@ class CleaningScheduleTest extends TestCase
             ->assertDontSee('reservation_ref');
     }
 
+    public function test_concierge_can_start_and_complete_cleaning_from_mobile_schedule(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $concierge = User::query()->where('role', 'concierge')->firstOrFail();
+        $property = Property::query()->firstOrFail();
+        $visit = CleaningVisit::query()->create([
+            'property_id' => $property->id,
+            'created_by' => $concierge->id,
+            'assignee_name' => 'Équipe rapide',
+            'scheduled_at' => now(),
+            'duration_minutes' => 90,
+            'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($concierge)
+            ->patch(route('admin.cleaning.quick-status', $visit), ['status' => 'in_progress'])
+            ->assertRedirect();
+        $this->assertSame('in_progress', $visit->fresh()->status);
+        $this->assertNotNull($visit->fresh()->started_at);
+
+        $this->actingAs($concierge)
+            ->patch(route('admin.cleaning.quick-status', $visit), ['status' => 'completed'])
+            ->assertRedirect();
+        $this->assertSame('completed', $visit->fresh()->status);
+        $this->assertNotNull($visit->fresh()->completed_at);
+
+        $this->get(route('admin.cleaning.index'))
+            ->assertOk()
+            ->assertDontSee(route('admin.cleaning.quick-status', $visit) . '"', false);
+    }
+
     public function test_admin_schedule_marks_past_scheduled_visits_as_overdue(): void
     {
         $this->travelTo(now()->next(\Carbon\Carbon::WEDNESDAY)->setTime(12, 0));
